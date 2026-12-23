@@ -19,3 +19,24 @@ export const createPq = async (payload) => {
     throw error.response.data?.message;
   }
 };
+
+// ----- LẤY VAI TRÒ + QUYỀN RIÊNG CỦA 1 NGƯỜI ----- //
+export const getQuyenUser = async (userId) => {
+  try {
+    const response = await fetcher(`/phanquyen/getQuyenUser/${userId}`);
+    return response.data.content;
+  } catch (error) {
+    throw error.response.data?.message;
+  }
+};
+
+// ----- LƯU VAI TRÒ + QUYỀN RIÊNG CỦA 1 NGƯỜI ----- //
+// payload: { userId, vaiTroId, quyenRieng: [{ code, loai: 'ALLOW' | 'DENY' }] }
+export const luuQuyenUser = async (payload) => {
+  try {
+    const response = await fetcher.post('/phanquyen/luuQuyenUser', payload);
+    return response.data; // { message, dangXuat, them, bot }
+  } catch (error) {
+    throw error.response.data?.message;
+  }
+};

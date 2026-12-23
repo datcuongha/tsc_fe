@@ -166,11 +166,10 @@ export function TongHop({
   const toDate = rawToDate ? new Date(rawToDate).toLocaleDateString('vi-VN') : '';
 
   const handleAddRow = () => {
-    // Lấy NCC hiện tại từ dữ liệu đang filter
-    // ưu tiên dòng đang hiển thị
+
     const nccHienTai =
-      filteredData[0]?.['Tên nhà cung cấp'] ??
-      pivot.find((item) => item['Tên nhà cung cấp']?.trim())?.['Tên nhà cung cấp'] ??
+      filteredData[filteredData.length - 1]?.['Tên nhà cung cấp'] ??
+      [...pivot].reverse().find((item) => item['Tên nhà cung cấp']?.trim())?.['Tên nhà cung cấp'] ??
       '';
 
     setData((prev) => {
@@ -180,10 +179,7 @@ export function TongHop({
         isNew: true,
         daNhapThuMua: false,
 
-        // Quan trọng:
-        // gán NCC hiện tại để không bị filter loại mất
         'Tên nhà cung cấp': nccHienTai,
-
         'Chi nhánh': '',
         'Mã hàng': '',
         'Tên hàng': '',
@@ -330,7 +326,6 @@ export function TongHop({
   };
 
   const handleCreate = async () => {
-    
     if (!rawFromDate || !rawToDate) {
       showAlert({
         type: 'error',
@@ -569,22 +564,6 @@ export function TongHop({
               const code = normalize(row['Mã hàng']);
 
               const xntRows = pivotXnt.filter((item) => normalize(item['Mã hàng']) === code);
-
-              // const totalTon = xntRows.reduce(
-              //   (sum, item) => sum + Number(item['Tồn cuối kì'] ?? 0),
-              //   0
-              // );
-
-              // const tonToiUu = Number(xntRows[0]?.['SL tồn kho tối ưu'] ?? 0);
-
-              // const canhBao = row['Cảnh báo'] ?? 'SKU chưa có trong định mức';
-
-              // const slCoTheDat: number | string =
-              //   xntRows.length === 0
-              //     ? 'SKU chưa có trong định mức'
-              //     : totalTon <= tonToiUu
-              //       ? tonToiUu - totalTon
-              //       : 'Vượt tồn tối ưu';
 
               return (
                 <TableRow

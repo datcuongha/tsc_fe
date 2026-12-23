@@ -1,6 +1,7 @@
 export type Option = {
   id: string | number;
   name: string;
+  status?: boolean;
 };
 
 export type SelectWithAddProps = {
@@ -13,6 +14,7 @@ export type SelectWithAddProps = {
   onOpen: () => void;
   showAddButton?: boolean;
   required?: boolean;
+  disabled?: boolean;
 };
 
 export type UploadFormProps = {

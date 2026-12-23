@@ -2,6 +2,7 @@ export type EditUserForm = {
   fullName: string;
   userName: string;
   email: string;
+  chucVu?: string;
   phone?: string;
   brithday?: string;
   address?: string;
@@ -15,17 +16,19 @@ export type EditUserPayload = {
   fullName: string;
   userName: string;
   email: string;
+  chucVu?: string;
   phone?: string;
   brithday?: string;
   address?: string;
   status: number;
   vaiTro: string;
-  boPhan: string;
+  boPhan: string[];
   managerId?: number | null;
 };
 
 export type EditUserProps = {
   handleClose: () => void;
+  onPhanQuyen?: (row: EditUserProps['rowSelect']) => void;
   rowSelect: {
     userId: number;
     fullName: string;
@@ -33,6 +36,7 @@ export type EditUserProps = {
     email: string;
     phone?: string;
     brithday?: string | null;
+    chucVu?: string | null;
     address?: string;
     status?: boolean;
     vaiTroId?: number;

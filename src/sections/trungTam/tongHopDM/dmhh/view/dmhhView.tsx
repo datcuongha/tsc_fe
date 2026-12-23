@@ -1,10 +1,12 @@
 import { useRef, useState, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { Box, Button } from '@mui/material';
 
+import { useDmhh } from 'src/routes/hooks/getDsApi';
+
 import { DashboardContent } from 'src/layouts/dashboard';
-import { getAllDmhh, importDmhh, syncDmhhKiot, importDinhMuc } from 'src/apis/danhMuc';
+import { importDmhh, syncDmhhKiot, importDinhMuc } from 'src/apis/danhMuc';
 
 import { showAlert } from 'src/components/alert';
 import { useTable } from 'src/components/use-table';
@@ -20,8 +22,6 @@ import { DanhMucTableRow } from '../danhMuc-table-row';
 import { DanhMucTableHead } from '../danhMuc-table-head';
 import { DanhMucTableToolbar } from '../danhMuc-table-toolbar';
 
-import type { DanhMucProps } from '../danhMuc-table-row';
-
 export function Dmhh() {
   const queryClient = useQueryClient();
 
@@ -29,15 +29,9 @@ export function Dmhh() {
   const importTypeRef = useRef<'dmhh' | 'dinhMuc'>('dmhh');
   const table = useTable();
 
-  // =========================
-  // SEARCH
-  // =========================
   const [filterName, setFilterName] = useState('');
   const [search, setSearch] = useState('');
 
-  // =========================
-  // SERVER PAGINATION
-  // =========================
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(50);
 
@@ -56,23 +50,16 @@ export function Dmhh() {
   // =========================
   // GET DATA
   // =========================
-  const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['dataDmhh', page, rowsPerPage, search],
-
-    queryFn: () =>
-      getAllDmhh({
-        page: page + 1,
-        limit: rowsPerPage,
-        search,
-      }),
-
-    placeholderData: (previousData) => previousData,
+  const {
+    data: dataDmhh,
+    total,
+    isLoading,
+    isFetching,
+  } = useDmhh({
+    page: page + 1,
+    limit: rowsPerPage,
+    search,
   });
-  // =========================
-  // DATA
-  // =========================
-  const dataDmhh: DanhMucProps[] = data?.content ?? [];
-  const total = data?.total ?? 0;
 
   const notFound = !dataDmhh.length && !!search;
 
@@ -297,7 +284,7 @@ export function Dmhh() {
           BACKGROUND FETCH
       ========================= */}
 
-      {isFetching && !isLoading && <></>}
+      {isFetching && !isLoading && <> </>}
 
       {/* =========================
           FILE INPUT

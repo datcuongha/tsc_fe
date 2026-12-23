@@ -4,6 +4,7 @@ import { useRef, useState, useEffect } from 'react';
 
 import Grid from '@mui/material/Grid';
 import {
+  Box,
   Button,
   Select,
   MenuItem,
@@ -17,13 +18,15 @@ import {
 import type { UploadFormProps, SelectWithAddProps } from './type';
 
 // ----- FIELD THƯỜNG ----- //
-export const FormField = ({ label, children }: any) => (
+export const FormField = ({ label, children, sx }: any) => (
   <Grid container spacing={2} justifyContent="flex-start" alignItems="center" sx={{ mb: 1 }}>
     <Grid size={4}>
       <InputLabel>{label}</InputLabel>
     </Grid>
 
-    <Grid size={8}>{children}</Grid>
+    <Grid size={8}>
+      <Box sx={{ width: 300, maxWidth: '100%', ...sx }}>{children}</Box>{' '}
+    </Grid>
   </Grid>
 );
 
@@ -37,10 +40,13 @@ export const SelectWithAdd = ({
   onOpen,
   showAddButton = true,
   required = true,
+  disabled = false,
 }: SelectWithAddProps) => {
   const [search, setSearch] = useState('');
 
-  const filtered = data.filter((item) => item.name.toLowerCase().includes(search.toLowerCase()));
+  const filtered = data.filter((item) =>
+    (item.name ?? '').toLowerCase().includes(search.toLowerCase())
+  );
 
   // Chỉ gán value khi lựa chọn đó tồn tại trong data.
   // Việc này tránh lỗi out-of-range trong lúc API chưa tải xong.
@@ -58,9 +64,10 @@ export const SelectWithAdd = ({
       <Grid size={8}>
         <FormControl variant="standard" fullWidth error={!!error}>
           <Grid container spacing={1}>
-            <Grid size={showAddButton ? 10 : 12}>
+            <Grid size={showAddButton ? 10 : 10}>
               <Select
                 fullWidth
+                disabled={disabled}
                 value={selectedValue}
                 onChange={(event) => onChange(String(event.target.value))}
                 MenuProps={{
@@ -82,8 +89,13 @@ export const SelectWithAdd = ({
                 </ListSubheader>
 
                 {filtered.map((item) => (
+                  // <MenuItem key={item.id} value={String(item.id)}>
+                  //   {item.name}
+                  // </MenuItem>
                   <MenuItem key={item.id} value={String(item.id)}>
-                    {item.name}
+                    {'maPhi' in item && item.maPhi != null
+                      ? `${item.maPhi} - ${item.name}`
+                      : item.name}
                   </MenuItem>
                 ))}
               </Select>

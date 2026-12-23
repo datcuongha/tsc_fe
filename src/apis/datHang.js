@@ -30,12 +30,26 @@ export const processTotal = async (payload) => {
 };
 
 // ----- LẤY TẤT CẢ ĐƠN ĐẶT HÀNG ----- //
-export const getAllDatHang = async () => {
+// export const getAllDatHang = async (params) => {
+//   try {
+//     const response = await fetcher.get('/dat-hang/getAllDonDatHang', {
+//       params,
+//     });
+//     return response.data;
+//   } catch (error) {
+//     throw error.response.data?.message;
+//   }
+// };
+
+export const getAllDatHang = async (params) => {
   try {
-    const response = await fetcher.get('/dat-hang/getAllDatHang');
-    return response.data.content;
+    const response = await fetcher.get('/dat-hang/getAllDatHang', {
+      params,
+    });
+
+    return response.data;
   } catch (error) {
-    throw error.response.data?.message;
+    throw new Error(error.response?.data?.message ?? 'Không lấy được danh sách đơn đặt hàng');
   }
 };
 
@@ -135,6 +149,16 @@ export const tuChoiPhieu = async (payload) => {
     return response.data.content;
   } catch (error) {
     throw error.response?.data?.message;
+  }
+};
+
+// ------ XOÁ ĐƠN ĐẶT HÀNG ----- //
+export const xoaPhieu = async (id) => {
+  try {
+    const response = await fetcher.delete(`/dat-hang/xoaPhieu?id=${id}`);
+    return response.data.content;
+  } catch (error) {
+    throw error.response.data?.message;
   }
 };
 

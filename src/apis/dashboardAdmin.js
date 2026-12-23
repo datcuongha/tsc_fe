@@ -10,6 +10,16 @@ export const getAllDashboardAdmin = async () => {
   }
 };
 
+// Thêm vào cùng file API báo cáo (chỗ có getAllDashboardAdmin)
+export const getReportTree = async () => {
+  try {
+    const response = await fetcher.get('/dashboardAdmin/getReportTree');
+    return response.data.content;
+  } catch (error) {
+    throw error.response.data?.message;
+  }
+};
+
 // ----- TẠO LINK BI ----- //
 export const createDashboardLink = async (payload) => {
   try {

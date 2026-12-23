@@ -23,13 +23,16 @@ import {
 } from '@mui/material';
 
 import { getAllPq } from 'src/apis/phanQuyen';
+import { getReportTree } from 'src/apis/dashboardAdmin';
 import { editRole, vaiTroPhanQuyen, getVaiTroPhanQuyen } from 'src/apis/role';
 
 import { FormField } from 'src/components/form';
 import { showAlert, capitalizeFirstLetter } from 'src/components/alert';
 
 import { widthImport } from '../../invoice-it/utils';
+import { ReportPermissionPicker } from './permissionRole';
 
+import type { ReportItem } from './permissionRole';
 import type { Permission, EditRoleFrom, EditRoleProps, RolePermissionDetail } from './type';
 
 // ----------------------------------------------------------------------
@@ -51,7 +54,7 @@ const normalizeCode = (value: unknown): string =>
 
 const actions = [
   { key: 'view', label: 'Xem', aliases: ['VIEW', 'XEM'] },
-  { key: 'create', label: 'Tạo', aliases: ['CREATE', 'ADD', 'TAO', 'THEM','PIVOT'] },
+  { key: 'create', label: 'Tạo', aliases: ['CREATE', 'ADD', 'TAO', 'THEM', 'PIVOT'] },
   { key: 'update', label: 'Sửa', aliases: ['UPDATE', 'EDIT', 'SUA'] },
   { key: 'delete', label: 'Xóa', aliases: ['DELETE', 'REMOVE', 'XOA'] },
   { key: 'approve', label: 'Duyệt', aliases: ['APPROVE', 'DUYET'] },
@@ -89,6 +92,12 @@ export function EditRole({ rowSelect, handleClose }: EditRoleProps) {
     queryFn: getAllPq,
   });
 
+  // Danh sách báo cáo (kèm nhóm) để chọn quyền xem
+  const { data: reportTree = [] } = useQuery<ReportItem[]>({
+    queryKey: ['reportTree'],
+    queryFn: getReportTree,
+  });
+
   // ====================================================
   // LẤY QUYỀN ĐÃ GÁN CHO VAI TRÒ
   // ====================================================
@@ -123,8 +132,22 @@ export function EditRole({ rowSelect, handleClose }: EditRoleProps) {
   // NHÓM TOÀN BỘ QUYỀN THEO MODULE
   // ====================================================
 
-  const groupedPermissions = permissions.reduce<Record<string, Permission[]>>(
-    (result, permission) => {
+  // Quyền báo cáo (theo nhóm / theo từng báo cáo) hiện ở khối riêng bên dưới, không nằm trong ma trận
+  const isReportPermission = (permission: Permission) => {
+    const code = normalizeCode(permission.code);
+    const moduleName = String(permission.module ?? '');
+
+    return (
+      /^REPORT_BI_NHOM_.+_VIEW$/.test(code) || // quyền theo nhóm
+      /^REPORT_BI_\d+_VIEW$/.test(code) || // quyền theo từng báo cáo (REPORT_BI_<id>_VIEW)
+      moduleName.startsWith('Báo cáo') ||
+      moduleName.startsWith('Nhóm báo cáo')
+    );
+  };
+
+  const groupedPermissions = permissions
+    .filter((permission) => !isReportPermission(permission))
+    .reduce<Record<string, Permission[]>>((result, permission) => {
       const moduleName = String(permission.module ?? 'KHÁC').trim() || 'KHÁC';
 
       if (!result[moduleName]) {
@@ -134,9 +157,7 @@ export function EditRole({ rowSelect, handleClose }: EditRoleProps) {
       result[moduleName].push(permission);
 
       return result;
-    },
-    {}
-  );
+    }, {});
 
   // ====================================================
   // CHỌN/BỎ MỘT QUYỀN
@@ -194,7 +215,7 @@ export function EditRole({ rowSelect, handleClose }: EditRoleProps) {
   // ====================================================
   // CẬP NHẬT VAI TRÒ VÀ PHÂN QUYỀN
   // ====================================================
-  
+
   const editMutation = useMutation({
     mutationFn: async (values: EditRoleFrom) => {
       // Cập nhật thông tin vai trò
@@ -205,7 +226,7 @@ export function EditRole({ rowSelect, handleClose }: EditRoleProps) {
 
         dienGiai: capitalizeFirstLetter(values.dienGiai ?? ''),
       });
-      
+
       // Cập nhật danh sách phân quyền
       return vaiTroPhanQuyen({
         vaiTroId: rowSelect.id,
@@ -366,6 +387,12 @@ export function EditRole({ rowSelect, handleClose }: EditRoleProps) {
             </TableBody>
           </Table>
         </TableContainer>
+
+        <ReportPermissionPicker
+          reports={reportTree}
+          selected={selectedPermissions}
+          onToggle={handleToggle}
+        />
       </DialogContent>
 
       <DialogActions>

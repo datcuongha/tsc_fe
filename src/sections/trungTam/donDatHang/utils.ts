@@ -67,6 +67,7 @@ export function applyFilter({ inputData, comparator, filterName, filters }: Appl
   // NCC
   if (filters?.ncc?.length) {
     data = data.filter((item) => filters.ncc.includes(item.tenNcc));
+    
   }
 
   // Chi nhánh

@@ -257,9 +257,9 @@ export function EditDatHangTM({ data, handleClose }: EditDatHangTMProps) {
       // KIỂM TRA NCC
       // =====================================================
       const nccMaHang = productName.dmncc?.tenNcc?.trim().toLowerCase();
-
+      
       const nccHienTai = data.tenNcc?.trim().toLowerCase();
-
+      
       if (nccHienTai && nccMaHang && nccMaHang !== nccHienTai) {
         showAlert({
           type: 'error',

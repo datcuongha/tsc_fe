@@ -30,6 +30,7 @@ export function BoPhanView() {
     queryKey: ['dataBp'],
     queryFn: getAllBp,
   });
+  console.log(dataBp);
 
   const dataFiltered: BpProps[] = applyFilter({
     inputData: dataBp,

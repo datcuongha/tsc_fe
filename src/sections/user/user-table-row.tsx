@@ -10,10 +10,24 @@ import HighlightOffIcon from '@mui/icons-material/HighlightOff';
 import MenuItem, { menuItemClasses } from '@mui/material/MenuItem';
 
 import { Iconify } from 'src/components/iconify';
+
 // ----------------------------------------------------------------------
 
+export type BoPhanProps = {
+  id: number;
+  maBp: string;
+  name: string;
+};
+
+// Mỗi phần tử: một khối và các bộ phận của user thuộc khối đó
+export type KhoiBoPhanProps = {
+  maKhoi: string;
+  tenKhoi: string;
+  boPhan: BoPhanProps[];
+};
+
 export type UserProps = {
-  userId: string;
+  userId: number;
   userName: string;
   pass: string;
   confirmPass: string;
@@ -23,6 +37,8 @@ export type UserProps = {
   fullName: string;
   address?: string;
   status: boolean;
+  boPhanId?: number | null;
+  khoiBoPhan?: KhoiBoPhanProps[];
 };
 
 type UserTableRowProps = {
@@ -31,6 +47,9 @@ type UserTableRowProps = {
   onSelectRow: () => void;
   onEditUser: () => void;
   onChangPass: () => void;
+  phanQuyenUser: () => void;
+  // Thụt lề (px) khi nằm trong nhóm Khối > Bộ phận
+  indent?: number;
 };
 
 export function UserTableRow({
@@ -39,6 +58,8 @@ export function UserTableRow({
   onSelectRow,
   onEditUser,
   onChangPass,
+  phanQuyenUser,
+  indent = 0,
 }: UserTableRowProps) {
   const [openPopover, setOpenPopover] = useState<HTMLButtonElement | null>(null);
 
@@ -57,20 +78,10 @@ export function UserTableRow({
           <Checkbox disableRipple checked={selected} onChange={onSelectRow} />
         </TableCell>
 
-        {/* <TableCell component="th" scope="row">
-          <Box
-            sx={{
-              gap: 2,
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            <Avatar alt={row.name} src={row.avatarUrl} />
-            {row.name}
-          </Box>
-        </TableCell> */}
+        {/* Giữ cột này để thẳng hàng với tiêu đề bảng */}
+        <TableCell width={10} />
 
-        <TableCell>{row.userName}</TableCell>
+        <TableCell sx={{ pl: indent }}>{row.userName}</TableCell>
         <TableCell>{row.fullName}</TableCell>
         <TableCell>{row.phone}</TableCell>
         <TableCell>{row.email}</TableCell>
@@ -79,7 +90,7 @@ export function UserTableRow({
           {row.status ? (
             <Iconify width={22} icon="solar:check-circle-bold" sx={{ color: 'success.main' }} />
           ) : (
-            <HighlightOffIcon width={22} sx={{ color: 'error.main' }} />
+            <HighlightOffIcon sx={{ width: 22, color: 'error.main' }} />
           )}
         </TableCell>
 
@@ -126,17 +137,22 @@ export function UserTableRow({
           <MenuItem
             onClick={() => {
               handleClosePopover();
+              phanQuyenUser();
+            }}
+          >
+            <Iconify icon="solar:pen-bold" />
+            Phân quyền
+          </MenuItem>
+
+          <MenuItem
+            onClick={() => {
+              handleClosePopover();
               onChangPass();
             }}
           >
             <Iconify icon="custom:change-pass" />
             Đổi mật khẩu
           </MenuItem>
-{/* 
-          <MenuItem>
-            <Iconify icon='custom:admin-role-permission' />
-            Phân quyền
-          </MenuItem> */}
         </MenuList>
       </Popover>
     </>

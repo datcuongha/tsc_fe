@@ -2,9 +2,9 @@ import type { SubmitHandler } from 'react-hook-form';
 
 import { useForm } from 'react-hook-form';
 import { Fragment, useState } from 'react';
-import { ref, object, string, number } from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { ref, array, object, string, number } from 'yup';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   Button,
@@ -17,9 +17,9 @@ import {
   InputAdornment,
 } from '@mui/material';
 
-import { getAllBp } from 'src/apis/boPhan';
-import { getDataRole } from 'src/apis/role';
-import { createUser, getAllUser } from 'src/apis/user';
+import { useRole, useUsers, useBoPhan } from 'src/routes/hooks/getDsApi';
+
+import { createUser } from 'src/apis/user';
 
 import { Iconify } from 'src/components/iconify';
 import { useModal, ModalManager } from 'src/components/modal';
@@ -33,65 +33,67 @@ import { widthImport } from 'src/sections/invoice-it/utils';
 import type { CreateUserForm, CreateUserPros, CreateUserPayload } from './type';
 
 // Kiểu dữ liệu dành cho SelectWithAdd
-type OptionType = {
-  id: string | number;
-  name: string;
-};
+// type OptionType = {
+//   id: string | number;
+//   name: string;
+//   status: boolean;
+// };
 
-// Kiểu người dùng dành cho Autocomplete
-type UserOption = {
-  userId: number;
-  fullName: string;
-  boPhanId?: number | null;
-};
+// // Kiểu người dùng dành cho Autocomplete
+// type UserOption = {
+//   userId: number;
+//   fullName: string;
+//   boPhanId?: number | null;
+//   status: boolean;
+// };
 
 // Kiểu response API có thể trả về
-type ListResponse<T> = {
-  content?: T[] | ListResponse<T>;
-  data?: T[] | ListResponse<T>;
-  items?: T[] | ListResponse<T>;
-};
+// type ListResponse<T> = {
+//   content?: T[] | ListResponse<T>;
+//   data?: T[] | ListResponse<T>;
+//   items?: T[] | ListResponse<T>;
+// };
 
-// Chuyển response API thành mảng
-const extractArray = <T,>(value: unknown): T[] => {
-  if (Array.isArray(value)) {
-    return value as T[];
-  }
+// // Chuyển response API thành mảng
+// const extractArray = <T,>(value: unknown): T[] => {
+//   if (Array.isArray(value)) {
+//     return value as T[];
+//   }
 
-  if (!value || typeof value !== 'object') {
-    return [];
-  }
+//   if (!value || typeof value !== 'object') {
+//     return [];
+//   }
 
-  const response = value as ListResponse<T>;
+//   const response = value as ListResponse<T>;
 
-  if (Array.isArray(response.content)) {
-    return response.content;
-  }
+//   if (Array.isArray(response.content)) {
+//     return response.content;
+//   }
 
-  if (Array.isArray(response.data)) {
-    return response.data;
-  }
+//   if (Array.isArray(response.data)) {
+//     return response.data;
+//   }
 
-  if (Array.isArray(response.items)) {
-    return response.items;
-  }
+//   if (Array.isArray(response.items)) {
+//     return response.items;
+//   }
 
-  // Hỗ trợ response lồng nhau:
-  // { data: { content: [...] } }
-  if (response.content && typeof response.content === 'object') {
-    return extractArray<T>(response.content);
-  }
+//   // Hỗ trợ response lồng nhau:
+//   // { data: { content: [...] } }
+//   if (response.content && typeof response.content === 'object') {
+//     return extractArray<T>(response.content);
+//   }
 
-  if (response.data && typeof response.data === 'object') {
-    return extractArray<T>(response.data);
-  }
+//   if (response.data && typeof response.data === 'object') {
+//     return extractArray<T>(response.data);
+//   }
 
-  if (response.items && typeof response.items === 'object') {
-    return extractArray<T>(response.items);
-  }
+//   if (response.items && typeof response.items === 'object') {
+//     return extractArray<T>(response.items);
+//   }
 
-  return [];
-};
+//   return [];
+// };
 
 const createUserSchema = object({
   userName: string().trim().required('Không để trống tên đăng nhập'),
@@ -112,6 +114,8 @@ const createUserSchema = object({
 
   brithday: string().optional(),
 
+  chucVu: string(),
+
   phone: string()
     .optional()
     .test('is-number', 'Phải là số', (value) => {
@@ -124,7 +128,9 @@ const createUserSchema = object({
 
   address: string().optional(),
 
-  boPhan: string().required('Vui lòng chọn bộ phận'),
+  // boPhan: string().required('Vui lòng chọn bộ phận'),
+
+  boPhan: array().of(string().defined()).min(1, 'Vui lòng chọn bộ phận').required(),
 
   vaiTro: string().required('Vui lòng chọn vai trò'),
 
@@ -133,7 +139,7 @@ const createUserSchema = object({
 
 type PasswordFieldName = 'pass' | 'confirmPass';
 
-type FieldName = 'fullName' | 'userName' | 'email' | 'phone' | 'brithday' | 'address';
+type FieldName = 'fullName' | 'userName' | 'email' | 'phone' | 'brithday' | 'address' | 'chucVu';
 
 const fields: {
   name: FieldName;
@@ -146,6 +152,10 @@ const fields: {
   {
     name: 'userName',
     label: 'Tên đăng nhập',
+  },
+  {
+    name: 'chucVu',
+    label: 'Chức Vụ',
   },
   {
     name: 'email',
@@ -188,58 +198,32 @@ export function CreateUser({ handleClose }: CreateUserPros) {
       confirmPass: '',
       email: '',
       brithday: '',
+      chucVu: '',
       phone: '',
       fullName: '',
       address: '',
-      boPhan: '',
+      boPhan: [],
       vaiTro: '',
       managerId: null,
     },
 
     resolver: yupResolver(createUserSchema) as any,
-
     mode: 'onTouched',
   });
 
-  // ==========================================
-  // LẤY DANH SÁCH VAI TRÒ
-  // ==========================================
-  const { data: roleResponse, isLoading: isLoadingRole } = useQuery({
-    queryKey: ['role'],
-    queryFn: getDataRole,
-  });
+  const { data: dataRole, isLoading: isLoadingRole } = useRole();
 
-  // ==========================================
-  // LẤY DANH SÁCH BỘ PHẬN
-  // ==========================================
-  const { data: boPhanResponse, isLoading: isLoadingBoPhan } = useQuery({
-    queryKey: ['boPhan'],
-    queryFn: getAllBp,
-  });
-
-  // ==========================================
-  // LẤY DANH SÁCH NGƯỜI DÙNG
-  // ==========================================
-  const { data: userResponse, isLoading: isLoadingUser } = useQuery({
-    queryKey: ['dataUser'],
-    queryFn: getAllUser,
-  });
-
-  // Luôn trả về array
-  const dataRole = extractArray<OptionType>(roleResponse);
-
-  const dataBoPhan = extractArray<OptionType>(boPhanResponse);
-
-  const dataUser = extractArray<UserOption>(userResponse);
+  const { data: dataBoPhan, isLoading: isLoadingBoPhan } = useBoPhan();
+  const dataBoPhanActive = dataBoPhan.filter((bp) => bp.status === true);
 
   const selectedBoPhan = watch('boPhan');
 
   const selectedRole = watch('vaiTro');
 
-  const selectedManagerId = watch('managerId');
+  // const selectedManagerId = watch('managerId');
 
   // Lọc quản lý theo bộ phận đã chọn
-  const filteredUsers = dataUser.filter((item) => String(item.boPhanId) === String(selectedBoPhan));
+  // const filteredUsers = dataUser.filter((item) => String(item.boPhanId) === String(selectedBoPhan));
 
   const { mutate, isPending } = useMutation<unknown, Error, CreateUserPayload>({
     mutationFn: (values: CreateUserPayload) => {
@@ -353,24 +337,38 @@ export function CreateUser({ handleClose }: CreateUserPros) {
 
               {field.name === 'userName' && (
                 <>
-                  <SelectWithAdd
-                    label="Bộ phận"
-                    // Sửa dataBp thành dataBoPhan
-                    data={dataBoPhan}
-                    value={isLoadingBoPhan ? '' : selectedBoPhan}
-                    onChange={(value) => {
-                      setValue('boPhan', String(value), {
-                        shouldValidate: true,
-                        shouldTouch: true,
-                      });
+                  <FormField label="Bộ phận">
+                    <Autocomplete
+                      multiple
+                      fullWidth
+                      options={dataBoPhanActive}
+                      loading={isLoadingBoPhan}
+                      getOptionLabel={(option) => option.name}
+                      isOptionEqualToValue={(option, value) =>
+                        String(option.id) === String(value.id)
+                      }
+                      value={dataBoPhanActive.filter((item) => selectedBoPhan.includes(String(item.id)))}
+                      onChange={(_, options) => {
+                        setValue(
+                          'boPhan',
+                          options.map((o) => String(o.id)),
+                          { shouldValidate: true, shouldTouch: true }
+                        );
 
-                      // Đổi bộ phận thì bỏ quản lý cũ
-                      setValue('managerId', null);
-                    }}
-                    onOpen={() => openModal('bp')}
-                    error={errors.boPhan?.message}
-                  />
-
+                        // Đổi bộ phận thì bỏ quản lý cũ
+                        setValue('managerId', null);
+                      }}
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          variant="standard"
+                          placeholder="Chọn bộ phận"
+                          error={!!errors.boPhan}
+                          helperText={errors.boPhan?.message as string}
+                        />
+                      )}
+                    />
+                  </FormField>
                   <SelectWithAdd
                     label="Vai trò"
                     data={dataRole}
@@ -385,7 +383,7 @@ export function CreateUser({ handleClose }: CreateUserPros) {
                     error={errors.vaiTro?.message}
                   />
 
-                  <FormField label="Quản lý trực tiếp">
+                  {/* <FormField label="Quản lý trực tiếp">
                     <Autocomplete<UserOption>
                       options={filteredUsers}
                       loading={isLoadingUser}
@@ -411,7 +409,7 @@ export function CreateUser({ handleClose }: CreateUserPros) {
                       )}
                       disabled={!selectedBoPhan}
                     />
-                  </FormField>
+                  </FormField> */}
 
                   {renderPasswordField('Mật khẩu', 'pass')}
 

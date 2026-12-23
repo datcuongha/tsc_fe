@@ -8,6 +8,8 @@ import TableCell from '@mui/material/TableCell';
 import IconButton from '@mui/material/IconButton';
 import HighlightOffIcon from '@mui/icons-material/HighlightOff';
 import MenuItem, { menuItemClasses } from '@mui/material/MenuItem';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 
 import { Iconify } from 'src/components/iconify';
 // ----------------------------------------------------------------------
@@ -17,6 +19,8 @@ export type BpProps = {
   maBp: string;
   name: string;
   status: boolean;
+
+  children?: BpProps[];
 };
 
 type BpTableRowProps = {
@@ -28,6 +32,7 @@ type BpTableRowProps = {
 
 export function BpTableRow({ row, selected, onSelectRow, onEdit }: BpTableRowProps) {
   const [openPopover, setOpenPopover] = useState<HTMLButtonElement | null>(null);
+  const [open, setOpen] = useState(true);
 
   const handleOpenPopover = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
     setOpenPopover(event.currentTarget);
@@ -43,6 +48,14 @@ export function BpTableRow({ row, selected, onSelectRow, onEdit }: BpTableRowPro
         <TableCell padding="checkbox">
           <Checkbox disableRipple checked={selected} onChange={onSelectRow} />
         </TableCell>
+
+        {/* <TableCell width={10}>
+          {row.children && row.children.length > 0 && (
+            <IconButton size="small" onClick={() => setOpen(!open)}>
+              {open ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+            </IconButton>
+          )}
+        </TableCell> */}
 
         <TableCell>{row.maBp}</TableCell>
         <TableCell>{row.name}</TableCell>

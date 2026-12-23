@@ -1,5 +1,15 @@
 import fetcher from './fetcher';
 
+// ----- LẤY DANH SÁCH KHỐI ----- //
+export const getAllKhoi = async () => {
+  try {
+    const response = await fetcher.get('/bophan/getDataKhoi');
+    return response.data.content;
+  } catch (error) {
+    throw error.response.data?.message;
+  }
+};
+
 // ----- LẤY THÔNG TIN BỘ PHẬN ----- //
 export const getAllBp = async () => {
   try {
@@ -65,15 +75,11 @@ export const importBp = async (file) => {
 
     formData.append('file', file);
 
-    const response = await fetcher.post(
-      '/bophan/importBp',
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      }
-    );
+    const response = await fetcher.post('/bophan/importBp', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
 
     return response.data.content;
   } catch (error) {

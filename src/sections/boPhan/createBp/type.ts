@@ -3,6 +3,14 @@ export type CreateBpProps = {
 };
 
 export type CreateBpForm = {
-  maBp:string;
+  tenKhoi: string;
+  maBp: string;
   name: string;
+  quanLyBp: string;
+};
+
+export type KhoiPros = {
+  maKhoi: string;
+  tenKhoi: string;
+  nguoiDuyet: string;
 };

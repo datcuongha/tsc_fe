@@ -13,9 +13,15 @@ type HistoryTableToolbarProps = {
   numSelected: number;
   filterName: string;
   onFilterName: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onOpenFilter: () => void;
 };
 
-export function HistoryTableToolbar({ numSelected, filterName, onFilterName }: HistoryTableToolbarProps) {
+export function HistoryTableToolbar({
+  numSelected,
+  filterName,
+  onFilterName,
+  onOpenFilter,
+}: HistoryTableToolbarProps) {
   return (
     <Toolbar
       sx={{
@@ -56,7 +62,7 @@ export function HistoryTableToolbar({ numSelected, filterName, onFilterName }: H
         </Tooltip>
       ) : (
         <Tooltip title="Filter list">
-          <IconButton>
+          <IconButton onClick={onOpenFilter}>
             <Iconify icon="ic:round-filter-list" />
           </IconButton>
         </Tooltip>

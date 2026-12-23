@@ -14,6 +14,7 @@ type PrintDhTableToolbarProps = {
   filterName: string;
   onFilterName: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onOpenFilter: () => void;
+  xoaPhieu: () => void;
 };
 
 export function PrintDhtableToolbar({
@@ -21,6 +22,7 @@ export function PrintDhtableToolbar({
   filterName,
   onFilterName,
   onOpenFilter,
+  xoaPhieu,
 }: PrintDhTableToolbarProps) {
   return (
     <Toolbar
@@ -56,7 +58,7 @@ export function PrintDhtableToolbar({
 
       {numSelected > 0 ? (
         <Tooltip title="Delete">
-          <IconButton sx={{ color: 'error.main' }}>
+          <IconButton onClick={xoaPhieu} sx={{ color: 'error.main' }}>
             <Iconify icon="solar:trash-bin-trash-bold" />
           </IconButton>
         </Tooltip>

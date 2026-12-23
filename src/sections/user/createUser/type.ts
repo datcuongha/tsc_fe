@@ -14,11 +14,12 @@ export type CreateUserForm = {
   confirmPass: string;
   email: string;
   brithday?: string;
+  chucVu?: string;
   phone?: string | null;
   fullName: string;
   address?: string;
   vaiTro: string;
-  boPhan: string;
+  boPhan: string[];
   managerId?: number | null;
 };
 

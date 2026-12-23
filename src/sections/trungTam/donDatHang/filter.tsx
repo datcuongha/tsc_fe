@@ -1,3 +1,5 @@
+import type { FilterOption } from 'src/components/filter';
+
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Badge from '@mui/material/Badge';
@@ -178,3 +180,8 @@ export function DonHangFilters({
     </Drawer>
   );
 }
+
+export const MONTH_OPTIONS: FilterOption[] = Array.from({ length: 12 }, (_, i) => {
+  const m = String(i + 1).padStart(2, '0');
+  return { value: m, label: m };
+});

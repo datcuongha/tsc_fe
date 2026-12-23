@@ -6,17 +6,27 @@ export const getDataNcc = async () => {
     const response = await fetcher.get('/ncc/LayDanhSachNCC');
     return response.data?.content;
   } catch (error) {
-    throw error.response.data?.content;
+    throw error.response.data?.message;
   }
 };
 
 // ----- LÁY DANH MỤC LOẠI VĂN BẢN ----- //
-export const getAllDmLoaiVb = async () => {
+export const getAllDmLoaiVB = async () => {
   try {
     const response = await fetcher.get('/danhMuc/getAllDmLoaiVb');
     return response.data.content;
   } catch (error) {
     throw error.response.data?.content;
+  }
+};
+
+// ----- LẤY DANH MỤC HỒ SƠ ĐÍNH KÈM ----- //
+export const getAllHoSoDinhKem = async () => {
+  try {
+    const response = await fetcher.get('/danhMuc/getAllHoSoDinhKem');
+    return response.data?.content;
+  } catch (error) {
+    throw error.response.data?.message;
   }
 };
 
@@ -70,6 +80,16 @@ export const getAllDmhh = async (params) => {
 export const getAllDmncc = async () => {
   try {
     const response = await fetcher.get('/danhMuc/getAllDmncc');
+    return response.data.content;
+  } catch (error) {
+    throw error.response.data?.message;
+  }
+};
+
+// ----- LẤY DANH MỤC MÃ PHÍ ----- //
+export const getAllDmmp = async () => {
+  try {
+    const response = await fetcher.get('/danhMuc/getAllDmmp');
     return response.data.content;
   } catch (error) {
     throw error.response.data?.message;
@@ -216,6 +236,7 @@ export const importDmncc = async (file) => {
     throw error.response?.data?.messenge;
   }
 };
+
 // ----- IMPORT DMHH ----- //
 export const importDmhh = async (file) => {
   const formData = new FormData();
@@ -225,6 +246,18 @@ export const importDmhh = async (file) => {
     return response.data.content;
   } catch (error) {
     throw error.response?.data?.messenge;
+  }
+};
+
+// ----- IMPORT DANH MỤC MÃ PHÍ ----- //
+export const importDmmp = async (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    const response = await fetcher.post('/danhMuc/importDmmp', formData);
+    return response.data;
+  } catch (error) {
+    throw error.response.data?.message;
   }
 };
 

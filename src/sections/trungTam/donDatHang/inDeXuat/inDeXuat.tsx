@@ -205,6 +205,20 @@ export function InDeXuat({ data, handleClose, userButton }: InDeXuatProps) {
     });
   };
 
+  const formatDatabaseDate = (value: unknown): string => {
+    if (!value) return '';
+
+    const date = new Date(String(value));
+
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+
+    return date.toLocaleDateString('vi-VN', {
+      timeZone: 'UTC',
+    });
+  };
+
   const dates = [
     ...new Set(
       (data.phieuDeXuatDetail ?? [])
@@ -344,13 +358,13 @@ export function InDeXuat({ data, handleClose, userButton }: InDeXuatProps) {
 
           <Box mb={1}>
             <b>Ngày kho đặt hàng:</b>{' '}
-            {dates.length
-              ? dates.length === 1
-                ? new Date(dates[0]).toLocaleDateString('vi-VN')
-                : `${new Date(dates[0]).toLocaleDateString('vi-VN')} - ${new Date(
+            {dates.length === 0
+              ? ''
+              : dates.length === 1
+                ? formatDatabaseDate(dates[0])
+                : `${formatDatabaseDate(dates[0])} - ${formatDatabaseDate(
                     dates[dates.length - 1]
-                  ).toLocaleDateString('vi-VN')}`
-              : ''}
+                  )}`}
           </Box>
 
           <Box mb={1}>
@@ -372,10 +386,14 @@ export function InDeXuat({ data, handleClose, userButton }: InDeXuatProps) {
             </Box>
 
             <Box sx={{ flex: 1, textAlign: 'right' }}>
-              <Box fontWeight="bold">
+              {/* <Box fontWeight="bold">
                 <b>Kỳ số liệu tham khảo:</b>
                 {data.fromDate ? new Date(data.fromDate).toLocaleDateString('vi-VN') : ''} -{' '}
                 {data.toDate ? new Date(data.toDate).toLocaleDateString('vi-VN') : ''}
+              </Box> */}
+              <Box fontWeight="bold">
+                <b>Kỳ số liệu tham khảo:</b> {formatDatabaseDate(data.fromDate)} -{' '}
+                {formatDatabaseDate(data.toDate)}
               </Box>
             </Box>
           </Box>
