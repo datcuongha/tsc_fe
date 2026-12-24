@@ -9,14 +9,13 @@ import { Iconify } from 'src/components/iconify';
 
 // ----------------------------------------------------------------------
 
-type SoHoaTableToolbarProps = {
+type DmMaPhiTableToolbarProps = {
   numSelected: number;
   filterName: string;
   onFilterName: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  // delUser: () => void;
 };
 
-export function SoHoaTableToolbar({ numSelected, filterName, onFilterName }: SoHoaTableToolbarProps) {
+export function DmMaPhiTableToolbar({ numSelected, filterName, onFilterName }: DmMaPhiTableToolbarProps) {
   return (
     <Toolbar
       sx={{
@@ -39,7 +38,7 @@ export function SoHoaTableToolbar({ numSelected, filterName, onFilterName }: SoH
           fullWidth
           value={filterName}
           onChange={onFilterName}
-          placeholder="Tìm kiếm nội dung..."
+          placeholder="Tìm kiếm tên phí..."
           startAdornment={
             <InputAdornment position="start">
               <Iconify width={20} icon="eva:search-fill" sx={{ color: 'text.disabled' }} />
@@ -51,7 +50,7 @@ export function SoHoaTableToolbar({ numSelected, filterName, onFilterName }: SoH
 
       {numSelected > 0 ? (
         <Tooltip title="Delete">
-          <IconButton  sx={{ color: 'error.main' }}>
+          <IconButton sx={{ color: 'error.main' }}>
             <Iconify icon="solar:trash-bin-trash-bold" />
           </IconButton>
         </Tooltip>

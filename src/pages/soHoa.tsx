@@ -1,6 +1,6 @@
 import { CONFIG } from 'src/config-global';
 
-import { SoHoaView } from 'src/sections/soHoa/view';
+import { SoHoaView } from 'src/sections/VP/soHoa/view';
 
 export default function Page() {
   return (

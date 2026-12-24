@@ -50,15 +50,27 @@ export function getComparator<Key extends keyof any>(
     : (a, b) => -descendingComparator(a, b, orderBy);
 }
 
-// ----------------------------------------------------------------------
-
 type ApplyFilterProps = {
   inputData: SoHoaProps[];
   filterName: string;
   comparator: (a: any, b: any) => number;
+
+  filters?: {
+    boPhanId: number[];
+    file: string;
+    fromDate: string;
+    toDate: string;
+    month: string;
+    year: string;
+  };
 };
 
-export function applyFilter({ inputData, comparator, filterName }: ApplyFilterProps) {
+const toYmd = (value?: string | Date | null) => {
+  if (!value) return '';
+  return typeof value === 'string' ? value.slice(0, 10) : value.toISOString().slice(0, 10);
+};
+
+export function applyFilter({ inputData, comparator, filterName, filters }: ApplyFilterProps) {
   const stabilizedThis = inputData.map((el, index) => [el, index] as const);
 
   stabilizedThis.sort((a, b) => {
@@ -67,15 +79,53 @@ export function applyFilter({ inputData, comparator, filterName }: ApplyFilterPr
     return a[1] - b[1];
   });
 
-  inputData = stabilizedThis.map((el) => el[0]);
-
+  let result = stabilizedThis.map((el) => el[0]);
+  
   if (filterName) {
-    inputData = inputData.filter(
-      (item) => item.soVb.toLowerCase().indexOf(filterName.toLowerCase()) !== -1
+    const keyword = filterName.toLowerCase();
+
+    result = result.filter(
+      (item) =>
+        (item.soVb ?? '').toLowerCase().includes(keyword) ||
+        (item.noiDung ?? '').toLowerCase().includes(keyword)
     );
   }
 
-  return inputData;
+  const { boPhanId, file, fromDate, toDate, month, year } = filters ?? {};
+
+  if (boPhanId?.length) {
+    result = result.filter((item) => boPhanId.includes(item.boPhanId));
+  }
+
+  if (file) {
+    result = result.filter((item) => {
+      const coFile = Boolean(item.file) || (item.children ?? []).some((c) => Boolean(c.file));      
+      return file === 'Đã có file' ? coFile : !coFile;
+    });
+  }
+  
+  if (fromDate) {
+    result = result.filter((item) => {
+      const ngay = toYmd(item.ngayVb);
+      return ngay !== '' && ngay >= fromDate;
+    });
+  }
+
+  if (toDate) {
+    result = result.filter((item) => {
+      const ngay = toYmd(item.ngayVb);
+      return ngay !== '' && ngay <= toDate;
+    });
+  }
+
+  if (month) {
+    result = result.filter((item) => toYmd(item.ngayVb).slice(5, 7) === month);
+  }
+
+  if (year) {
+    result = result.filter((item) => toYmd(item.ngayVb).slice(0, 4) === year);
+  }
+
+  return result;
+  
 }
-
-

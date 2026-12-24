@@ -140,7 +140,7 @@ export function UserTableRow({
               phanQuyenUser();
             }}
           >
-            <Iconify icon="solar:pen-bold" />
+            <Iconify icon="custom:user-permission" />
             Phân quyền
           </MenuItem>
 

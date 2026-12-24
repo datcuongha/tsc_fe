@@ -2,15 +2,17 @@ export type EditSoHoaProps = {
   handleClose: () => void;
   rowSelect: {
     id: number;
+    dmLoaiVbId:number;
     loaiVb: string;
-    dmLoaiVbId: number;
     dmLoaiVb: {
+      id: number;
       name: string;
     };
     soVb: string;
     ngayVb: string;
     noiDung: string;
     ngayKy: string;
+    maPhi?: number;
     boPhan?: {
       id: number;
       name: string;
@@ -18,6 +20,14 @@ export type EditSoHoaProps = {
       createDate: string;
       modifiedDate: string | null;
     };
-    file: string;
+    // file: string;
+    parentId: number | null;
   };
+};
+
+export type FormValues = {
+  soVb?: string;
+  ngayVb: string;
+  ngayKy: string;
+  noiDung: string;
 };
