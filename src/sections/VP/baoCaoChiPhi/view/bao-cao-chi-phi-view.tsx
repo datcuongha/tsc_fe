@@ -12,6 +12,7 @@ import { handleExportData } from 'src/components/export';
 import { FiltersDrawer, type FilterField } from 'src/components/filter';
 import { PageHeader, PrimaryTemp } from 'src/components/primary-temp/primary-temp';
 
+import { layCacNam } from '../utils';
 import { DinhMucNam } from '../dinh-muc-nam';
 import { SoHoaTableToolbar } from '../../soHoa/soHoa-table-toolbar';
 
@@ -50,12 +51,18 @@ const COT: { id: keyof ChiPhi; label: string; so?: boolean; minWidth?: number }[
   { id: 'tongTien', label: 'Tổng tiền', so: true },
 ];
 
+// Lọc theo năm chính là lọc từ 01/01 tới 31/12 của năm đó
+const ngayCuaNam = (nam: string) => ({
+  fromDate: nam && `${nam}-01-01`,
+  toDate: nam && `${nam}-12-31`,
+});
+
+// Mặc định chỉ xem năm hiện tại
 const INITIAL_FILTERS = {
   boPhanId: [] as string[],
   maPhi: [] as string[],
   ptThanhToan: '',
-  fromDate: '',
-  toDate: '',
+  ...ngayCuaNam(String(new Date().getFullYear())),
 };
 
 const HINH_THUC = [
@@ -72,7 +79,7 @@ const luaChon = (ds: [string, string][]) =>
     .map(([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
 
-// Chi phí theo hoá đơn XML của các phiếu đề xuất (chỉ xem)
+// Chi phí theo hoá đơn XML và khoản nhập tay của các phiếu đề xuất (chỉ xem)
 export function BaoCaoChiPhiView() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -80,8 +87,9 @@ export function BaoCaoChiPhiView() {
   const [openDinhMuc, setOpenDinhMuc] = useState(false);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(50);
-  const [orderBy, setOrderBy] = useState<keyof ChiPhi>('ngayHd');
-  const [order, setOrder] = useState<'asc' | 'desc'>('desc');
+  // null: giữ thứ tự BE trả về (ngày hoá đơn mới nhất trước), bấm tiêu đề cột mới sắp lại
+  const [orderBy, setOrderBy] = useState<keyof ChiPhi | null>(null);
+  const [order, setOrder] = useState<'asc' | 'desc'>('asc');
 
   const {
     data: hoaDon,
@@ -93,7 +101,7 @@ export function BaoCaoChiPhiView() {
   });
 
   const data = useMemo<ChiPhi[]>(
-    () => 
+    () =>
       (hoaDon ?? []).map((x) => ({
         ...x,
         tienTruocThue: x.tongTienChuaThue ?? x.tongTien - x.tienThue,
@@ -115,6 +123,7 @@ export function BaoCaoChiPhiView() {
         (!filters.fromDate || (!!x.ngayHd && x.ngayHd >= filters.fromDate)) &&
         (!filters.toDate || (!!x.ngayHd && x.ngayHd <= filters.toDate))
     );
+    if (!orderBy) return loc;
     const chieu = order === 'asc' ? 1 : -1;
     return loc.sort((a, b) => {
       const x = a[orderBy] ?? '';
@@ -127,6 +136,12 @@ export function BaoCaoChiPhiView() {
       );
     });
   }, [data, search, filters, order, orderBy]);
+
+  // Khoảng ngày đang lọc đúng trọn một năm thì đó là năm đang chọn, không thì để trống
+  const namLoc = filters.fromDate.slice(0, 4);
+  const tronNam = ngayCuaNam(namLoc);
+  const nam =
+    filters.fromDate === tronNam.fromDate && filters.toDate === tronNam.toDate ? namLoc : '';
 
   // Tổng của mọi dòng khớp bộ lọc, không chỉ trang đang xem
   const tongTruocThue = rows.reduce((s, x) => s + x.tienTruocThue, 0);
@@ -149,6 +164,12 @@ export function BaoCaoChiPhiView() {
       },
       { type: 'select', key: 'ptThanhToan', label: 'Hình thức thanh toán', options: HINH_THUC },
       { type: 'divider', key: 'd1' },
+      {
+        type: 'select',
+        key: 'nam',
+        label: 'Năm (để trống là tất cả)',
+        options: layCacNam(data, []).map((x) => ({ value: String(x), label: String(x) })),
+      },
       { type: 'date', key: 'fromDate', label: 'Từ ngày hoá đơn' },
       { type: 'date', key: 'toDate', label: 'Đến ngày hoá đơn' },
     ],
@@ -238,7 +259,7 @@ export function BaoCaoChiPhiView() {
       >
         <TableRow sx={{ '& td': { fontWeight: 'bold' } }}>
           <TableCell colSpan={7} align="right">
-            Tổng cộng ({rows.length} hoá đơn):
+            Tổng cộng:
           </TableCell>
           <TableCell align="right">{tien(tongTruocThue)}</TableCell>
           <TableCell align="right">{tien(tongThue)}</TableCell>
@@ -263,29 +284,37 @@ export function BaoCaoChiPhiView() {
         {!rows.length && !error && (
           <TableRow>
             <TableCell colSpan={COT.length} align="center" sx={{ py: 6, color: 'text.secondary' }}>
-              {isPending ? 'Đang tải...' : 'Không có hoá đơn nào'}
+              {isPending ? 'Đang tải...' : 'Không có khoản chi nào'}
             </TableCell>
           </TableRow>
         )}
       </PrimaryTemp>
 
       <ModalManager open={openDinhMuc} handleClose={() => setOpenDinhMuc(false)} maxWidth="lg">
-        <DinhMucNam chiPhi={data} handleClose={() => setOpenDinhMuc(false)} />
+        <DinhMucNam
+          namDau={Number(nam) || new Date().getFullYear()}
+          chiPhi={data}
+          handleClose={() => setOpenDinhMuc(false)}
+        />
       </ModalManager>
 
       <FiltersDrawer
         title="Bộ lọc chi phí"
         open={openFilter}
-        filters={filters}
+        filters={{ ...filters, nam }}
         fields={fields}
-        canReset={Object.values(filters).some((v) => v.length > 0)}
+        canReset={JSON.stringify(filters) !== JSON.stringify(INITIAL_FILTERS)}
         onClose={() => setOpenFilter(false)}
         onReset={() => {
           setFilters(INITIAL_FILTERS);
           setPage(0);
         }}
-        onSetFilters={(update) => {
-          setFilters((cu) => ({ ...cu, ...update }));
+        onSetFilters={({ nam: namMoi, ...update }) => {
+          setFilters((cu) => ({
+            ...cu,
+            ...update,
+            ...(namMoi !== undefined && ngayCuaNam(namMoi)),
+          }));
           setPage(0);
         }}
       />

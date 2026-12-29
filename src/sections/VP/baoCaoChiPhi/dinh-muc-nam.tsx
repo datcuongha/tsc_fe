@@ -24,7 +24,7 @@ import { getDinhMucChiPhi } from 'src/apis/soHoa';
 import { ModalManager } from 'src/components/modal';
 
 import { NhapDinhMuc } from './nhap-dinh-muc';
-import { layCacNam, tinhDaChi } from './utils';
+import { layCacNam, tinhDaChi, tinhDinhMuc } from './utils';
 
 import type { ChiPhi } from './view/bao-cao-chi-phi-view';
 
@@ -32,15 +32,20 @@ import type { ChiPhi } from './view/bao-cao-chi-phi-view';
 
 export type DinhMuc = {
   duocSua: boolean;
-  xemTatCa: boolean;
   /** Các năm đã có định mức */
   cacNam?: number[];
-  ds: { maPhi: number; name: string; status: boolean; soTien: number }[];
+  /** Các bộ phận người dùng được xem */
+  boPhan: { id: number; name: string }[];
+  ds: { maPhi: number; name: string; status: boolean }[];
+  /** Định mức năm đang chọn của từng bộ phận */
+  dinhMuc: { boPhanId: number; maPhi: number; soTien: number }[];
 };
 
 const tien = (v: number) => v.toLocaleString('vi-VN');
 
 type Props = {
+  /** Năm mở lên đầu tiên */
+  namDau: number;
   chiPhi: ChiPhi[];
   handleClose: () => void;
 };
@@ -61,9 +66,11 @@ function TienDo({ daChi, dinhMuc }: { daChi: number; dinhMuc: number }) {
   );
 }
 
-// Modal: định mức theo năm của từng mã phí, so với tổng tiền hoá đơn có ngày trong năm đó
-export function DinhMucNam({ chiPhi, handleClose }: Props) {
-  const [nam, setNam] = useState(() => new Date().getFullYear());
+// Modal: định mức theo năm, so với tổng tiền hoá đơn có ngày trong năm đó.
+// Xem một bộ phận, hoặc cộng mọi bộ phận được xem theo mã phí
+export function DinhMucNam({ namDau, chiPhi, handleClose }: Props) {
+  const [nam, setNam] = useState(namDau);
+  const [boPhanChon, setBoPhanChon] = useState(0); // 0 là tất cả
   const [openNhap, setOpenNhap] = useState(false);
 
   const { data, isPending, error } = useQuery<DinhMuc>({
@@ -71,10 +78,14 @@ export function DinhMucNam({ chiPhi, handleClose }: Props) {
     queryFn: () => getDinhMucChiPhi(nam),
   });
 
-  const daChi = tinhDaChi(chiPhi, nam);
+  const boPhan = data?.boPhan ?? [];
+  // Đổi năm mà bộ phận đang chọn không còn trong danh sách thì về "tất cả"
+  const boPhanId = boPhan.some((x) => x.id === boPhanChon) ? boPhanChon : 0;
+  const daChi = tinhDaChi(chiPhi, nam, boPhanId);
+  const dinhMuc = tinhDinhMuc(data?.dinhMuc ?? [], boPhanId);
 
   const rows = (data?.ds ?? [])
-    .map((x) => ({ ...x, dinhMuc: x.soTien, daChi: daChi.get(x.maPhi) ?? 0 }))
+    .map((x) => ({ ...x, dinhMuc: dinhMuc.get(x.maPhi) ?? 0, daChi: daChi.get(x.maPhi) ?? 0 }))
     .filter((x) => x.dinhMuc > 0 || x.daChi !== 0);
 
   const tongDinhMuc = rows.reduce((s, x) => s + x.dinhMuc, 0);
@@ -102,6 +113,21 @@ export function DinhMucNam({ chiPhi, handleClose }: Props) {
               </MenuItem>
             ))}
           </TextField>
+          <TextField
+            select
+            size="small"
+            label="Bộ phận"
+            value={boPhanId}
+            onChange={(e) => setBoPhanChon(Number(e.target.value))}
+            sx={{ minWidth: 240 }}
+          >
+            <MenuItem value={0}>Tất cả bộ phận được xem</MenuItem>
+            {boPhan.map((x) => (
+              <MenuItem key={x.id} value={x.id}>
+                {x.name}
+              </MenuItem>
+            ))}
+          </TextField>
           <Box sx={{ flexGrow: 1 }} />
           {data?.duocSua && (
             <Button variant="contained" onClick={() => setOpenNhap(true)}>
@@ -111,11 +137,6 @@ export function DinhMucNam({ chiPhi, handleClose }: Props) {
         </Box>
 
         {error && <Alert severity="error">{String(error)}</Alert>}
-        {data && !data.xemTatCa && (
-          <Alert severity="info">
-            Định mức là của cả công ty, còn &quot;Đã chi&quot; chỉ gồm các bộ phận bạn được xem.
-          </Alert>
-        )}
 
         <TableContainer>
           <Table size="small" stickyHeader>
@@ -183,10 +204,12 @@ export function DinhMucNam({ chiPhi, handleClose }: Props) {
       <ModalManager open={openNhap} handleClose={() => setOpenNhap(false)} maxWidth="md">
         <NhapDinhMuc
           namDau={nam}
+          boPhanDau={boPhanId}
           chiPhi={chiPhi}
           handleClose={() => setOpenNhap(false)}
-          onSaved={(x) => {
+          onSaved={(x, bp) => {
             setNam(x);
+            setBoPhanChon(bp);
             setOpenNhap(false);
           }}
         />

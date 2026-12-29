@@ -25,8 +25,13 @@ const docTien = (v: unknown): number | null => {
   return so < 1e15 ? so : null;
 };
 
-// File cần có dòng tiêu đề chứa cột "Mã phí" và cột "Định mức"
-export function docExcelDinhMuc(buffer: ArrayBuffer, maPhiHopLe: Set<number>): KetQuaExcel {
+// File cần có dòng tiêu đề chứa cột "Mã phí" và cột "Định mức".
+// Có thêm cột "Bộ phận" thì chỉ nhận dòng đúng bộ phận đang nhập, để không import nhầm file
+export function docExcelDinhMuc(
+  buffer: ArrayBuffer,
+  maPhiHopLe: Set<number>,
+  tenBoPhan: string
+): KetQuaExcel {
   const wb = XLSX.read(buffer, { type: 'array' });
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const rows: unknown[][] = XLSX.utils.sheet_to_json(sheet, {
@@ -46,6 +51,8 @@ export function docExcelDinhMuc(buffer: ArrayBuffer, maPhiHopLe: Set<number>): K
   });
   if (tieuDe < 0) throw new Error('File phải có cột "Mã phí" và cột "Định mức"');
 
+  const cotBoPhan = rows[tieuDe].findIndex((c) => chuan(c) === 'bộ phận');
+
   const dinhMuc: Record<number, number> = {};
   const loi: string[] = [];
 
@@ -56,6 +63,11 @@ export function docExcelDinhMuc(buffer: ArrayBuffer, maPhiHopLe: Set<number>): K
     if (chuan(o) === '' || chuan(t) === '') return;
 
     const dong = `Dòng ${dongDau + tieuDe + i + 2}`;
+    const bp = cotBoPhan >= 0 ? r[cotBoPhan] : '';
+    if (chuan(bp) !== '' && chuan(bp) !== chuan(tenBoPhan)) {
+      loi.push(`${dong}: thuộc bộ phận "${bp}", không phải "${tenBoPhan}"`);
+      return;
+    }
     // "101" hoặc "101 - Tên mã phí"
     const ma = Number(/^(\d+)(?=\s*(-|$))/.exec(String(o).trim())?.[1] ?? NaN);
     if (!maPhiHopLe.has(ma)) {
