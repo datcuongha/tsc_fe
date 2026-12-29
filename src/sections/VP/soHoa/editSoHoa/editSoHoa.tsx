@@ -12,18 +12,26 @@ import { Button, TextField, DialogTitle, DialogContent, DialogActions } from '@m
 
 import { useMaPhi, useBoPhan, useDmLoaiVb } from 'src/routes/hooks/getDsApi';
 
-import { editSoHoa, getXmlSoHoa, xoaXmlSoHoa, importXmlSoHoa } from 'src/apis/soHoa';
+import {
+  editSoHoa,
+  getXmlSoHoa,
+  xoaXmlSoHoa,
+  themChiPhiTay,
+  importXmlSoHoa,
+} from 'src/apis/soHoa';
 
 import { showAlert } from 'src/components/alert';
 import { useModal, ModalManager } from 'src/components/modal';
 import { FormField, SelectWithAdd } from 'src/components/form';
 
 import { vietHoaDau } from '../utils';
+import { ThemChiPhiTay } from '../chiPhiTay';
 import { ImportXmlSoHoa } from '../importXml';
 import { HoaDonXmlList } from './hoaDonXmlList';
 import { HoSoDinhKemSelect } from '../hoSoDinhKem/HoSoDinhKemSelect';
 
 import type { EditSoHoaProps } from './type';
+import type { KhoanTay } from '../chiPhiTay';
 import type { HoaDonXml } from './hoaDonXmlList';
 
 // ----------------------------------------------------------------------
@@ -63,9 +71,10 @@ export function EditSoHoa({ handleClose, rowSelect }: EditSoHoaProps) {
   const laLoai3 = Number(row.dmLoaiVbId) === 3;
   const { open, openModal, closeModal } = useModal();
 
-  // Thay đổi hoá đơn XML đang chờ, lưu khi bấm "Cập nhật"
+  // Thay đổi hoá đơn XML và khoản nhập tay đang chờ, lưu khi bấm "Cập nhật"
   const [xmlFiles, setXmlFiles] = useState<File[]>([]);
   const [xoaIds, setXoaIds] = useState<number[]>([]);
+  const [khoanTay, setKhoanTay] = useState<KhoanTay[]>([]);
 
   // Hình thức thanh toán lưu ở các hoá đơn XML nên chỉ sửa được khi phiếu có hoá đơn
   const { data: hoaDon = [] } = useQuery<HoaDonXml[]>({
@@ -76,7 +85,11 @@ export function EditSoHoa({ handleClose, rowSelect }: EditSoHoaProps) {
   const [hinhThucMoi, setHinhThucMoi] = useState<string | null>(null);
   const [loiHinhThuc, setLoiHinhThuc] = useState('');
   const hinhThuc = hinhThucMoi ?? hoaDon.find((x) => x.ptThanhToan)?.ptThanhToan ?? '';
-  const coHoaDon = xmlFiles.length > 0 || hoaDon.some((x) => !xoaIds.includes(x.id));
+  const hoaDonCon = hoaDon.filter((x) => !xoaIds.includes(x.id));
+  const coHoaDon = xmlFiles.length > 0 || khoanTay.length > 0 || hoaDonCon.length > 0;
+  // Ngày và số tiền đã có, để nhắc khi nhập trùng một khoản
+  const ngayTien = (ds: HoaDonXml[]) =>
+    ds.map((x) => ({ ngay: cat10(x.ngayHd), tongTien: Number(x.tongTien ?? 0) }));
 
   // Văn bản con luôn theo bộ phận của văn bản cha nên không cho đổi
   const coCha = Boolean(row.parentId);
@@ -144,6 +157,11 @@ export function EditSoHoa({ handleClose, rowSelect }: EditSoHoaProps) {
       try {
         // Xoá trước rồi mới thêm, để thay được file của cùng một hoá đơn
         if (xoaIds.length) await xoaXmlSoHoa({ dataSoHoaId: row.id, ids: xoaIds });
+        if (khoanTay.length) {
+          await themChiPhiTay({ dataSoHoaId: row.id, ptThanhToan: hinhThuc, ds: khoanTay });
+          // Lưu xong thì bỏ khỏi danh sách chờ, để bấm lại không bị thêm hai lần
+          setKhoanTay([]);
+        }
         if (!xmlFiles.length) return null;
         return await importXmlSoHoa({
           files: xmlFiles,
@@ -152,7 +170,7 @@ export function EditSoHoa({ handleClose, rowSelect }: EditSoHoaProps) {
         });
       } catch (e) {
         // Giữ form mở để bấm "Cập nhật" lại
-        throw new Error(`Đã lưu phiếu nhưng chưa lưu xong hoá đơn XML: ${e}`);
+        throw new Error(`Đã lưu phiếu nhưng chưa lưu xong hoá đơn, chi phí: ${e}`);
       }
     },
     onSuccess: (ketQua) => {
@@ -168,6 +186,7 @@ export function EditSoHoa({ handleClose, rowSelect }: EditSoHoaProps) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['dataSoHoa'] });
       queryClient.invalidateQueries({ queryKey: ['xmlSoHoa', row.id] });
+      queryClient.invalidateQueries({ queryKey: ['baoCaoChiPhi'] });
     },
     onError: (error) => {
       showAlert({
@@ -355,7 +374,7 @@ export function EditSoHoa({ handleClose, rowSelect }: EditSoHoaProps) {
             />
           )}
 
-          {/* Hoá đơn XML của phiếu đề xuất: xem, thêm, xoá */}
+          {/* Hoá đơn XML và chi phí nhập tay của phiếu đề xuất: xem, thêm, xoá */}
           {laLoai3 && (
             <HoaDonXmlList
               dataSoHoaId={row.id}
@@ -366,6 +385,9 @@ export function EditSoHoa({ handleClose, rowSelect }: EditSoHoaProps) {
               xmlFiles={xmlFiles}
               onBoFile={(f) => setXmlFiles((cu) => cu.filter((x) => x !== f))}
               onThem={() => openModal('importXml')}
+              khoanTay={khoanTay}
+              onBoTay={(k) => setKhoanTay((cu) => cu.filter((x) => x !== k))}
+              onThemTay={() => openModal('chiPhiTay')}
               disabled={isPending}
             />
           )}
@@ -387,8 +409,22 @@ export function EditSoHoa({ handleClose, rowSelect }: EditSoHoaProps) {
           files={xmlFiles}
           nutLuu="Cập nhật"
           choXoaIds={xoaIds}
+          khoanTay={[...ngayTien(hoaDonCon.filter((x) => !x.tenFile)), ...khoanTay]}
           onConfirm={(files) => {
             setXmlFiles(files);
+            closeModal();
+          }}
+        />
+      </ModalManager>
+
+      <ModalManager open={open === 'chiPhiTay'} handleClose={closeModal}>
+        <ThemChiPhiTay
+          handleClose={closeModal}
+          daCo={[...ngayTien(hoaDonCon), ...khoanTay]}
+          xmlFiles={xmlFiles}
+          nutLuu="Cập nhật"
+          onThem={(k) => {
+            setKhoanTay((cu) => [...cu, k]);
             closeModal();
           }}
         />

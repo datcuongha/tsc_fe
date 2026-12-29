@@ -32,7 +32,6 @@ export const editSoHoa = async (payload) => {
   }
 };
 
-
 // ----- HỒ SƠ ĐÍNH KÈM THEO LOẠI VĂN BẢN ----- //
 // kemIds: id đang gắn vào văn bản (form sửa), luôn có trong danh sách
 export const getDmHoSoDinhKem = async (loaiVbId, kemIds = []) => {
@@ -204,8 +203,8 @@ export const getBaoCaoChiPhi = async () => {
   }
 };
 
-// ----- ĐỊNH MỨC CHI PHÍ THEO NĂM CỦA TỪNG MÃ PHÍ ----- //
-// Trả về { duocSua, xemTatCa, ds: [{ maPhi, name, status, soTien }] }
+// ----- ĐỊNH MỨC CHI PHÍ THEO NĂM, TỪNG BỘ PHẬN + MÃ PHÍ ----- //
+// Trả về { duocSua, cacNam, boPhan, ds: [{ maPhi, name, status }], dinhMuc: [{ boPhanId, maPhi, soTien }] }
 export const getDinhMucChiPhi = async (nam) => {
   try {
     const response = await fetcher('/invoice-it/getDinhMucChiPhi', { params: { nam } });
@@ -215,9 +214,13 @@ export const getDinhMucChiPhi = async (nam) => {
   }
 };
 
-export const luuDinhMucChiPhi = async ({ nam, ds }) => {
+export const luuDinhMucChiPhi = async ({ nam, boPhanId, ds }) => {
   try {
-    const response = await fetcher.post('/invoice-it/luuDinhMucChiPhi', { nam, ds });
+    const response = await fetcher.post('/invoice-it/luuDinhMucChiPhi', {
+      nam,
+      boPhanId,
+      ds,
+    });
     return response.data;
   } catch (error) {
     throw error.response?.data?.message ?? 'Không lưu được định mức';
@@ -241,6 +244,17 @@ export const xoaXmlSoHoa = async ({ dataSoHoaId, ids }) => {
     return response.data.content;
   } catch (error) {
     throw error.response?.data?.message ?? 'Không xoá được hoá đơn XML';
+  }
+};
+
+// ----- CHI PHÍ KHÔNG CÓ HOÁ ĐƠN XML (nhập tay) ----- //
+// ds: [{ ngay, noiDung, tongTien, tienThue, tenNcc, soHd }]
+export const themChiPhiTay = async ({ dataSoHoaId, ptThanhToan, ds }) => {
+  try {
+    const response = await fetcher.post('/so-hoa/themChiPhiTay', { dataSoHoaId, ptThanhToan, ds });
+    return response.data.content;
+  } catch (error) {
+    throw error.response?.data?.message ?? 'Không lưu được chi phí nhập tay';
   }
 };
 

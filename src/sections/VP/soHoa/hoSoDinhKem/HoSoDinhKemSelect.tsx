@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { TextField, Autocomplete, createFilterOptions } from '@mui/material';
 
+import { hasPermission } from 'src/routes/authGuard';
+
 import { getDmHoSoDinhKem, themDmHoSoDinhKem } from 'src/apis/soHoa';
 
 import { FormField } from 'src/components/form';
@@ -42,6 +44,8 @@ export function HoSoDinhKemSelect({
   helperText,
 }: HoSoDinhKemSelectProps) {
   const queryClient = useQueryClient();
+  // Không có quyền thì chỉ chọn được hồ sơ có sẵn
+  const duocThem = hasPermission('SO_HOA_HO_SO_CREATE');
   const coLoai = !!loaiVbId && Number(loaiVbId) > 0;
 
   const { data = [], isLoading } = useQuery({
@@ -88,14 +92,14 @@ export function HoSoDinhKemSelect({
         getOptionLabel={(o) => o.name}
         isOptionEqualToValue={(o, v) => o.id === v.id}
         value={options.filter((o) => value.includes(o.id))}
-        noOptionsText="Chưa có hồ sơ nào, gõ tên để thêm"
+        noOptionsText={duocThem ? 'Chưa có hồ sơ nào, gõ tên để thêm' : 'Không có hồ sơ nào'}
         loadingText="Đang tải..."
         filterOptions={(opts, params) => {
           const filtered = filter(opts, params);
           const ten = params.inputValue.trim().replace(/\s+/g, ' ');
           const daCo = opts.some((o) => o.name.toLowerCase() === ten.toLowerCase());
-          // Gõ tên chưa có trong danh sách thì thêm một dòng "+ Thêm ..."
-          if (ten && !daCo) filtered.push({ id: ID_MOI, name: VietHoaDau(ten) });
+          // Có quyền thêm và gõ tên chưa có trong danh sách thì thêm một dòng "+ Thêm ..."
+          if (duocThem && ten && !daCo) filtered.push({ id: ID_MOI, name: VietHoaDau(ten) });
           return filtered;
         }}
         renderOption={(props, option) => {
@@ -112,7 +116,11 @@ export function HoSoDinhKemSelect({
             {...params}
             variant="standard"
             placeholder={
-              coLoai ? 'Chọn, hoặc gõ tên mới rồi bấm "+ Thêm"' : 'Chọn loại văn bản trước'
+              !coLoai
+                ? 'Chọn loại văn bản trước'
+                : duocThem
+                  ? 'Chọn, hoặc gõ tên mới rồi bấm "+ Thêm"'
+                  : 'Chọn hồ sơ đính kèm'
             }
             error={!!error}
             helperText={error ?? helperText}

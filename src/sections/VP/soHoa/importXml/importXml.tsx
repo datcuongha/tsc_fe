@@ -35,6 +35,8 @@ type Props = {
   nutLuu?: string;
   /** Hoá đơn đang chờ xoá khỏi phiếu: cho phép up lại, không tính là "Đã up" */
   choXoaIds?: number[];
+  /** Khoản nhập tay của phiếu: hoá đơn giống ngày và số tiền thì nhắc, không chặn */
+  khoanTay?: { ngay: string; tongTien: number }[];
 };
 
 type Preview = {
@@ -61,7 +63,7 @@ const parser = new XMLParser({
 });
 
 // Chỉ để xem trước; BE đọc lại file và quyết định kết quả thật
-async function docXem(file: File): Promise<Preview> {
+export async function docXem(file: File): Promise<Preview> {
   if (file.size > MAX_SIZE) return { file, loi: 'File quá 2MB' };
   try {
     const r: any = parser.parse(await file.text());
@@ -116,6 +118,7 @@ export function ImportXmlSoHoa({
   onConfirm,
   nutLuu = 'Tạo',
   choXoaIds = [],
+  khoanTay = [],
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [list, setList] = useState<Preview[]>([]);
@@ -166,12 +169,16 @@ export function ImportXmlSoHoa({
   // Còn hoá đơn đã up thì không cho xác nhận, phải bỏ ra trước
   const soDaUp = list.filter((p) => p.phieuDaNhap).length;
 
+  const giongTay = (p: Preview) =>
+    khoanTay.some((x) => x.ngay === p.ngayHd?.slice(0, 10) && x.tongTien === Number(p.tongTien));
+
   const trangThai = (p: Preview) => {
     if (p.loi) return <Chip size="small" color="error" label={p.loi} />;
     if (p.phieuDaNhap)
       return <Chip size="small" color="warning" label={`Đã up (phiếu #${p.phieuDaNhap})`} />;
     if (trungTrongDs.has(p))
       return <Chip size="small" color="warning" label="Trùng trong danh sách" />;
+    if (giongTay(p)) return <Chip size="small" color="warning" label="Giống khoản nhập tay" />;
     if (p.chuaKiemTra) return <Chip size="small" label="Chưa kiểm tra được trùng" />;
     return <Chip size="small" color="success" label="Hợp lệ" />;
   };
@@ -214,6 +221,13 @@ export function ImportXmlSoHoa({
         {soDaUp > 0 && (
           <Alert severity="warning" sx={{ mb: 2 }}>
             Có {soDaUp} hoá đơn đã up trước đó. Bấm &quot;Bỏ&quot; các hoá đơn này để xác nhận.
+          </Alert>
+        )}
+
+        {hopLe.some(giongTay) && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            Có hoá đơn cùng ngày và cùng số tiền với khoản đã nhập tay. Nếu là cùng một khoản thì xoá
+            khoản nhập tay, để không bị tính hai lần.
           </Alert>
         )}
 

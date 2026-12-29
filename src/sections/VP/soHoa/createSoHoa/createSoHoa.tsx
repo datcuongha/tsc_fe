@@ -22,7 +22,7 @@ import {
 
 import { useMaPhi, useBoPhan, useDmLoaiVb } from 'src/routes/hooks/getDsApi';
 
-import { createSoHoa, importXmlSoHoa } from 'src/apis/soHoa';
+import { createSoHoa, themChiPhiTay, importXmlSoHoa } from 'src/apis/soHoa';
 
 import { showAlert } from 'src/components/alert';
 import { useModal, ModalManager } from 'src/components/modal';
@@ -32,8 +32,10 @@ import { CreateBoPhan } from 'src/sections/boPhan/createBp';
 
 import { vietHoaDau } from '../utils';
 import { ImportXmlSoHoa } from '../importXml';
+import { ChipChiPhiTay, ThemChiPhiTay } from '../chiPhiTay';
 import { HoSoDinhKemSelect } from '../hoSoDinhKem/HoSoDinhKemSelect';
 
+import type { KhoanTay } from '../chiPhiTay';
 import type { CreateSoHoaProps, CreataSoHoaPayload } from './type';
 
 // ----------------------------------------------------------------------
@@ -81,6 +83,8 @@ export function CreateSoHoa({ handleClose, onCreated, parent }: CreateSoHoaProps
 
   // Các file XML hoá đơn của phiếu đề xuất này (lưu khi bấm "Tạo")
   const [xmlFiles, setXmlFiles] = useState<File[]>([]);
+  // Các khoản chi không có XML, nhập tay
+  const [khoanTay, setKhoanTay] = useState<KhoanTay[]>([]);
 
   const {
     formState: { errors },
@@ -116,6 +120,17 @@ export function CreateSoHoa({ handleClose, onCreated, parent }: CreateSoHoaProps
 
   const selectedDinhKem = watch('hoSoDinhKem');
 
+  // Một phiếu đề xuất nhiều hoá đơn: gắn tất cả file XML vào phiếu vừa tạo
+  const luuXml = async (dataSoHoaId: number, ptThanhToan?: string) => {
+    if (!xmlFiles.length) return null;
+    try {
+      return await importXmlSoHoa({ files: xmlFiles, dataSoHoaId, ptThanhToan });
+    } catch (e) {
+      const tong = xmlFiles.length;
+      return { tong, thanhCong: 0, trung: 0, loi: tong, loiChung: String(e) };
+    }
+  };
+
   const { mutate, isPending } = useMutation({
     mutationFn: async (value: CreataSoHoaPayload) => {
       const created = await createSoHoa({
@@ -123,41 +138,47 @@ export function CreateSoHoa({ handleClose, onCreated, parent }: CreateSoHoaProps
         noiDung: vietHoaDau(value.noiDung),
       });
 
-      // Không có XML thì xong
-      if (!xmlFiles.length) return null;
-
-      // Một phiếu đề xuất nhiều hoá đơn: gắn tất cả file XML vào phiếu vừa tạo
       const id = created?.data?.id;
-      try {
-        return await importXmlSoHoa({
-          files: xmlFiles,
-          dataSoHoaId: id,
-          ptThanhToan: value.hinhThucThanhToan,
-        });
-      } catch (e) {
-        return { tong: xmlFiles.length, thanhCong: 0, trung: 0, loi: xmlFiles.length, loiChung: String(e) };
+
+      // Phiếu đã tạo rồi nên lỗi ở đây chỉ báo, không dừng, để không tạo phiếu lần hai
+      let loiTay = '';
+      if (khoanTay.length) {
+        try {
+          await themChiPhiTay({
+            dataSoHoaId: id,
+            ptThanhToan: value.hinhThucThanhToan,
+            ds: khoanTay,
+          });
+        } catch (e) {
+          loiTay = String(e);
+        }
       }
+
+      return { loiTay, xml: await luuXml(id, value.hinhThucThanhToan) };
     },
     onError: (error) => {
       showAlert({ type: 'error', message: String(error) });
     },
-    onSuccess: (ketQua) => {
-      if (!ketQua) {
-        showAlert({ type: 'success', message: 'Thành công' });
-      } else {
-        const coVanDe = ketQua.trung > 0 || ketQua.loi > 0;
-        showAlert({
-          type: coVanDe ? 'error' : 'success',
-          message: `Đã tạo phiếu. Hoá đơn XML: thêm ${ketQua.thanhCong}, trùng ${ketQua.trung}, lỗi ${ketQua.loi}${
-            ketQua.loiChung ? ` (${ketQua.loiChung})` : ''
-          }`,
-        });
-      }
+    onSuccess: ({ loiTay, xml }) => {
+      const coVanDe = !!loiTay || (!!xml && (xml.trung > 0 || xml.loi > 0));
+      showAlert({
+        type: coVanDe ? 'error' : 'success',
+        message: [
+          coVanDe || xml ? 'Đã tạo phiếu.' : 'Thành công',
+          xml &&
+            `Hoá đơn XML: thêm ${xml.thanhCong}, trùng ${xml.trung}, lỗi ${xml.loi}${
+              xml.loiChung ? ` (${xml.loiChung})` : ''
+            }.`,
+          loiTay &&
+            `Chưa lưu được chi phí nhập tay (${loiTay}). Mở "Cập nhật" của phiếu để nhập lại.`,
+        ]
+          .filter(Boolean)
+          .join(' '),
+      });
       onCreated?.();
       handleClose();
-      queryClient.invalidateQueries({
-        queryKey: ['dataSoHoa'],
-      });
+      queryClient.invalidateQueries({ queryKey: ['dataSoHoa'] });
+      queryClient.invalidateQueries({ queryKey: ['baoCaoChiPhi'] });
     },
   });
 
@@ -204,6 +225,7 @@ export function CreateSoHoa({ handleClose, onCreated, parent }: CreateSoHoaProps
                 setValue('maPhi', '');
                 setValue('hinhThucThanhToan', '');
                 setXmlFiles([]);
+                setKhoanTay([]);
               }
             }}
             onOpen={() => openModal('loaiVb')}
@@ -291,6 +313,20 @@ export function CreateSoHoa({ handleClose, onCreated, parent }: CreateSoHoaProps
                       />
                     ))}
                   </Box>
+                )}
+              </FormField>
+
+              <FormField label="Chi phí không hoá đơn">
+                {khoanTay.length === 0 ? (
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    Chưa có. Bấm &quot;Chi phí không hoá đơn&quot; để nhập tay.
+                  </Typography>
+                ) : (
+                  <ChipChiPhiTay
+                    ds={khoanTay}
+                    onBo={(k) => setKhoanTay((cu) => cu.filter((x) => x !== k))}
+                    disabled={isPending}
+                  />
                 )}
               </FormField>
             </>
@@ -383,9 +419,22 @@ export function CreateSoHoa({ handleClose, onCreated, parent }: CreateSoHoaProps
 
         <DialogActions>
           {isPhieuDeXuat && (
-            <Button variant="outlined" onClick={() => openModal('importXml')}>
-              Import XML{xmlFiles.length ? ` (${xmlFiles.length})` : ''}
-            </Button>
+            <>
+              <Button
+                variant="outlined"
+                onClick={() => openModal('chiPhiTay')}
+                disabled={isPending}
+              >
+                Chi phí không hoá đơn{khoanTay.length ? ` (${khoanTay.length})` : ''}
+              </Button>
+              <Button
+                variant="outlined"
+                onClick={() => openModal('importXml')}
+                disabled={isPending}
+              >
+                Import XML{xmlFiles.length ? ` (${xmlFiles.length})` : ''}
+              </Button>
+            </>
           )}
           <Button color="inherit" onClick={handleClose} disabled={isPending}>
             Huỷ
@@ -403,8 +452,21 @@ export function CreateSoHoa({ handleClose, onCreated, parent }: CreateSoHoaProps
           <ImportXmlSoHoa
             handleClose={closeModal}
             files={xmlFiles}
+            khoanTay={khoanTay}
             onConfirm={(files) => {
               setXmlFiles(files);
+              closeModal();
+            }}
+          />
+        )}
+        {open === 'chiPhiTay' && (
+          <ThemChiPhiTay
+            handleClose={closeModal}
+            daCo={khoanTay}
+            xmlFiles={xmlFiles}
+            nutLuu="Tạo"
+            onThem={(k) => {
+              setKhoanTay((cu) => [...cu, k]);
               closeModal();
             }}
           />

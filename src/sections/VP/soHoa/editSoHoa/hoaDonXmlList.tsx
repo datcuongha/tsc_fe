@@ -15,6 +15,10 @@ import {
 
 import { getXmlSoHoa } from 'src/apis/soHoa';
 
+import { ChipChiPhiTay } from '../chiPhiTay';
+
+import type { KhoanTay } from '../chiPhiTay';
+
 // ----------------------------------------------------------------------
 
 export type HoaDonXml = {
@@ -28,7 +32,10 @@ export type HoaDonXml = {
   ptThanhToan?: string | null;
   stk?: string | null;
   nganHang?: string | null;
+  /** Trống là khoản nhập tay */
   tenFile?: string | null;
+  ngayHd?: string | null;
+  soHoaHoaDonHang?: { ten?: string | null }[];
 };
 
 type Props = {
@@ -40,13 +47,17 @@ type Props = {
   xmlFiles: File[];
   onBoFile: (file: File) => void;
   onThem: () => void;
+  /** Khoản nhập tay mới, chưa lưu */
+  khoanTay: KhoanTay[];
+  onBoTay: (khoan: KhoanTay) => void;
+  onThemTay: () => void;
   disabled?: boolean;
 };
 
 const tien = (v?: string | number | null) =>
   v == null || v === '' ? '' : Number(v).toLocaleString('vi-VN');
 
-// Hoá đơn XML của một phiếu đề xuất: xem, đánh dấu xoá, chọn thêm file.
+// Hoá đơn XML và khoản nhập tay của một phiếu đề xuất: xem, đánh dấu xoá, thêm.
 // Mọi thay đổi do form Cập nhật giữ và lưu.
 export function HoaDonXmlList({
   dataSoHoaId,
@@ -55,6 +66,9 @@ export function HoaDonXmlList({
   xmlFiles,
   onBoFile,
   onThem,
+  khoanTay,
+  onBoTay,
+  onThemTay,
   disabled,
 }: Props) {
   const {
@@ -72,10 +86,13 @@ export function HoaDonXmlList({
 
   return (
     <Box sx={{ mt: 2 }}>
-      <Box sx={{ mb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="subtitle2">
-          Hoá đơn XML{data.length ? ` (${data.length})` : ''}
+      <Box sx={{ mb: 1, gap: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
+        <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
+          Hoá đơn và chi phí{data.length ? ` (${data.length})` : ''}
         </Typography>
+        <Button size="small" variant="outlined" onClick={onThemTay} disabled={disabled}>
+          Thêm chi phí không hoá đơn
+        </Button>
         <Button size="small" variant="outlined" onClick={onThem} disabled={disabled}>
           Thêm XML
         </Button>
@@ -89,7 +106,7 @@ export function HoaDonXmlList({
         </Typography>
       ) : data.length === 0 ? (
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          Phiếu này chưa có hoá đơn XML.
+          Phiếu này chưa có hoá đơn hay chi phí nào.
         </Typography>
       ) : (
         <Box sx={{ overflowX: 'auto' }}>
@@ -118,12 +135,17 @@ export function HoaDonXmlList({
                   }
                 >
                   <TableCell>
-                    {[x.kyHieu, x.soHd].filter(Boolean).join(' / ')}
+                    {x.tenFile
+                      ? [x.kyHieu, x.soHd].filter(Boolean).join(' / ')
+                      : x.soHoaHoaDonHang?.[0]?.ten}
                     <Typography
                       variant="caption"
                       sx={{ display: 'block', color: 'text.secondary', wordBreak: 'break-all' }}
                     >
-                      {x.tenFile}
+                      {x.tenFile ||
+                        ['Nhập tay', x.ngayHd?.slice(0, 10).split('-').reverse().join('/'), x.soHd]
+                          .filter(Boolean)
+                          .join(' - ')}
                     </Typography>
                   </TableCell>
                   <TableCell>
@@ -181,9 +203,18 @@ export function HoaDonXmlList({
         </Box>
       )}
 
-      {(xmlFiles.length > 0 || xoaIds.length > 0) && (
+      {khoanTay.length > 0 && (
+        <Box sx={{ mt: 1 }}>
+          <Typography variant="body2" sx={{ mb: 0.5 }}>
+            Sẽ thêm chi phí nhập tay:
+          </Typography>
+          <ChipChiPhiTay ds={khoanTay} onBo={onBoTay} disabled={disabled} />
+        </Box>
+      )}
+
+      {(xmlFiles.length > 0 || khoanTay.length > 0 || xoaIds.length > 0) && (
         <Typography variant="caption" sx={{ mt: 1, display: 'block', color: 'warning.main' }}>
-          Thay đổi hoá đơn chỉ được lưu khi bấm &quot;Cập nhật&quot;.
+          Thay đổi hoá đơn, chi phí chỉ được lưu khi bấm &quot;Cập nhật&quot;.
         </Typography>
       )}
     </Box>
