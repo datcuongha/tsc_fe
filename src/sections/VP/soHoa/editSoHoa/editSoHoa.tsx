@@ -1,31 +1,30 @@
 import type { Resolver } from 'react-hook-form';
 
-import { useMemo } from 'react';
 import { format } from 'date-fns';
 import { object, string } from 'yup';
+import { useMemo, useState } from 'react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useForm, Controller } from 'react-hook-form';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import {
-  Button,
-  TextField,
-  DialogTitle,
-  Autocomplete,
-  DialogContent,
-  DialogActions,
-} from '@mui/material';
+import { Button, TextField, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 
-import { useBoPhan, useDmLoaiVb, useDmHoSoDinhKem } from 'src/routes/hooks/getDsApi';
+import { useMaPhi, useBoPhan, useDmLoaiVb } from 'src/routes/hooks/getDsApi';
 
-import { editSoHoa } from 'src/apis/soHoa';
-import { getAllDmmp } from 'src/apis/danhMuc';
+import { editSoHoa, getXmlSoHoa, xoaXmlSoHoa, importXmlSoHoa } from 'src/apis/soHoa';
 
+import { showAlert } from 'src/components/alert';
+import { useModal, ModalManager } from 'src/components/modal';
 import { FormField, SelectWithAdd } from 'src/components/form';
-import { showAlert, capitalizeFirstLetterFirst } from 'src/components/alert';
+
+import { vietHoaDau } from '../utils';
+import { ImportXmlSoHoa } from '../importXml';
+import { HoaDonXmlList } from './hoaDonXmlList';
+import { HoSoDinhKemSelect } from '../hoSoDinhKem/HoSoDinhKemSelect';
 
 import type { EditSoHoaProps } from './type';
+import type { HoaDonXml } from './hoaDonXmlList';
 
 // ----------------------------------------------------------------------
 
@@ -38,9 +37,6 @@ type EditSoHoaForm = {
   maPhi: string;
   hoSoDinhKem: string[];
 };
-
-// Danh mục hồ sơ đính kèm (dạng { id, name, status })
-type HoSoDinhKem = { id: number | string; name: string; status?: boolean };
 
 // Dòng văn bản từ getAllSoHoa. Khai báo riêng các trường form dùng để không phụ thuộc file type
 type RowSoHoa = {
@@ -64,8 +60,24 @@ const cat10 = (v?: string | null) => (v ? String(v).slice(0, 10) : '');
 export function EditSoHoa({ handleClose, rowSelect }: EditSoHoaProps) {
   const queryClient = useQueryClient();
   const row = rowSelect as unknown as RowSoHoa;
-
   const laLoai3 = Number(row.dmLoaiVbId) === 3;
+  const { open, openModal, closeModal } = useModal();
+
+  // Thay đổi hoá đơn XML đang chờ, lưu khi bấm "Cập nhật"
+  const [xmlFiles, setXmlFiles] = useState<File[]>([]);
+  const [xoaIds, setXoaIds] = useState<number[]>([]);
+
+  // Hình thức thanh toán lưu ở các hoá đơn XML nên chỉ sửa được khi phiếu có hoá đơn
+  const { data: hoaDon = [] } = useQuery<HoaDonXml[]>({
+    queryKey: ['xmlSoHoa', row.id],
+    queryFn: () => getXmlSoHoa(row.id),
+    enabled: laLoai3,
+  });
+  const [hinhThucMoi, setHinhThucMoi] = useState<string | null>(null);
+  const [loiHinhThuc, setLoiHinhThuc] = useState('');
+  const hinhThuc = hinhThucMoi ?? hoaDon.find((x) => x.ptThanhToan)?.ptThanhToan ?? '';
+  const coHoaDon = xmlFiles.length > 0 || hoaDon.some((x) => !xoaIds.includes(x.id));
+
   // Văn bản con luôn theo bộ phận của văn bản cha nên không cho đổi
   const coCha = Boolean(row.parentId);
 
@@ -110,36 +122,52 @@ export function EditSoHoa({ handleClose, rowSelect }: EditSoHoaProps) {
 
   const { data: dataBp = [] } = useBoPhan();
   const { data: dataDmLoaiVb = [] } = useDmLoaiVb();
-  const { data: dataDinhKem = [], isLoading: isLoadingDinhKem } = useDmHoSoDinhKem();
-  const { data: dataMaPhi = [] } = useQuery({
-    queryKey: ['dataMaPhi'],
-    queryFn: getAllDmmp,
-  });
+  const { data: dataMaPhi = [] } = useMaPhi();
 
   const selectedDinhKem = watch('hoSoDinhKem');
 
-  // Giữ cả hồ sơ đang gắn (kể cả đã ngưng dùng) để không bị mất khỏi danh sách chọn
-  const dinhKemOptions: { id: string; name: string }[] = (dataDinhKem as unknown as HoSoDinhKem[])
-    .filter((item) => item.status || selectedDinhKem.includes(String(item.id)))
-    .map((item) => ({ id: String(item.id), name: item.name }));
-
   const { mutate, isPending } = useMutation({
-    mutationFn: (values: EditSoHoaForm) =>
-      editSoHoa({
+    mutationFn: async (values: EditSoHoaForm) => {
+      await editSoHoa({
         id: row.id,
         soVb: values.soVb,
         ngayVb: values.ngayVb,
         ngayKy: values.ngayKy,
-        noiDung: capitalizeFirstLetterFirst(values.noiDung),
+        noiDung: vietHoaDau(values.noiDung),
         hoSoDinhKem: values.hoSoDinhKem,
         // Văn bản con không gửi bộ phận; phiếu đề xuất mới gửi mã phí
         ...(coCha ? {} : { boPhan: values.boPhan }),
-        ...(laLoai3 ? { maPhi: values.maPhi } : {}),
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dataSoHoa'] });
-      showAlert({ type: 'success', message: 'Cập nhật thành công' });
+        ...(laLoai3 ? { maPhi: values.maPhi, hinhThucThanhToan: hinhThuc } : {}),
+      });
+      if (!laLoai3) return null;
+
+      try {
+        // Xoá trước rồi mới thêm, để thay được file của cùng một hoá đơn
+        if (xoaIds.length) await xoaXmlSoHoa({ dataSoHoaId: row.id, ids: xoaIds });
+        if (!xmlFiles.length) return null;
+        return await importXmlSoHoa({
+          files: xmlFiles,
+          dataSoHoaId: row.id,
+          ptThanhToan: hinhThuc,
+        });
+      } catch (e) {
+        // Giữ form mở để bấm "Cập nhật" lại
+        throw new Error(`Đã lưu phiếu nhưng chưa lưu xong hoá đơn XML: ${e}`);
+      }
+    },
+    onSuccess: (ketQua) => {
+      const coVanDe = !!ketQua && (ketQua.trung > 0 || ketQua.loi > 0);
+      showAlert({
+        type: coVanDe ? 'error' : 'success',
+        message: ketQua
+          ? `Đã cập nhật phiếu. Hoá đơn XML: thêm ${ketQua.thanhCong}, trùng ${ketQua.trung}, lỗi ${ketQua.loi}`
+          : 'Cập nhật thành công',
+      });
       handleClose();
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['dataSoHoa'] });
+      queryClient.invalidateQueries({ queryKey: ['xmlSoHoa', row.id] });
     },
     onError: (error) => {
       showAlert({
@@ -150,177 +178,221 @@ export function EditSoHoa({ handleClose, rowSelect }: EditSoHoaProps) {
   });
 
   return (
-    <form onSubmit={handleSubmit((values) => mutate(values))}>
-      <DialogTitle>Cập nhật</DialogTitle>
+    <>
+      <form
+        onSubmit={handleSubmit((values) => {
+          if (laLoai3 && coHoaDon && !hinhThuc) {
+            setLoiHinhThuc('Vui lòng chọn hình thức thanh toán');
+            return;
+          }
+          mutate(values);
+        })}
+      >
+        <DialogTitle>Cập nhật</DialogTitle>
 
-      <DialogContent>
-        {/* Văn bản con: chỉ đọc, cho biết đang thuộc văn bản nào */}
-        {coCha && (
-          <FormField label="Thuộc văn bản">
-            <TextField
-              variant="standard"
-              fullWidth
-              disabled
-              value={[row.parent?.dmLoaiVb?.name, row.parent?.soVb].filter(Boolean).join(' - ')}
-            />
-          </FormField>
-        )}
-
-        {/* Loại văn bản chỉ để xem, không cho đổi */}
-        <SelectWithAdd
-          label="Loại văn bản"
-          data={dataDmLoaiVb}
-          value={String(row.dmLoaiVbId ?? '')}
-          onChange={() => {}}
-          onOpen={() => {}}
-          showAddButton={false}
-          disabled
-        />
-
-        <FormField label="Hồ sơ đính kèm">
-          <Autocomplete
-            multiple
-            fullWidth
-            options={dinhKemOptions}
-            loading={isLoadingDinhKem}
-            getOptionLabel={(option) => option.name}
-            isOptionEqualToValue={(option, value) => option.id === value.id}
-            value={dinhKemOptions.filter((item) => selectedDinhKem.includes(item.id))}
-            onChange={(_, options) => {
-              // Hồ sơ đã có file không bỏ được: luôn giữ lại
-              const ids = [...new Set([...options.map((o) => o.id), ...dinhKemDaCoFile])];
-              setValue('hoSoDinhKem', ids, { shouldValidate: true, shouldTouch: true });
-            }}
-            renderInput={(params) => (
+        <DialogContent>
+          {/* Văn bản con: chỉ đọc, cho biết đang thuộc văn bản nào */}
+          {coCha && (
+            <FormField label="Thuộc văn bản">
               <TextField
-                {...params}
                 variant="standard"
-                placeholder="Chọn hồ sơ đính kèm"
-                helperText={
-                  dinhKemDaCoFile.length > 0 ? 'Hồ sơ đã có file thì không bỏ được' : undefined
-                }
+                fullWidth
+                disabled
+                value={[row.parent?.dmLoaiVb?.name, row.parent?.soVb].filter(Boolean).join(' - ')}
               />
-            )}
-          />
-        </FormField>
+            </FormField>
+          )}
 
-        {!laLoai3 && (
-          <FormField label="Số văn bản">
+          {/* Loại văn bản chỉ để xem, không cho đổi */}
+          <SelectWithAdd
+            label="Loại văn bản"
+            data={dataDmLoaiVb}
+            value={String(row.dmLoaiVbId ?? '')}
+            onChange={() => {}}
+            onOpen={() => {}}
+            showAddButton={false}
+            disabled
+          />
+
+          <HoSoDinhKemSelect
+            loaiVbId={row.dmLoaiVbId}
+            value={selectedDinhKem}
+            // Hồ sơ đang gắn luôn hiện trong danh sách, dù đã ngưng hoặc thuộc loại khác
+            kemIds={dinhKemHienCo.map((d) => String(d.dinhKemId))}
+            // Hồ sơ đã có file thì không bỏ được
+            giuLai={dinhKemDaCoFile}
+            helperText={
+              dinhKemDaCoFile.length > 0 ? 'Hồ sơ đã có file thì không bỏ được' : undefined
+            }
+            onChange={(ids) =>
+              setValue('hoSoDinhKem', ids, { shouldValidate: true, shouldTouch: true })
+            }
+          />
+
+          {!laLoai3 && (
+            <FormField label="Số văn bản">
+              <TextField
+                variant="standard"
+                fullWidth
+                {...register('soVb')}
+                error={!!errors.soVb}
+                helperText={errors.soVb?.message}
+              />
+            </FormField>
+          )}
+
+          {laLoai3 && (
+            <SelectWithAdd
+              label="Mã phí"
+              data={dataMaPhi}
+              value={watch('maPhi')}
+              onChange={(val) => setValue('maPhi', val, { shouldValidate: true })}
+              onOpen={() => {}}
+              error={errors.maPhi?.message}
+              showAddButton={false}
+            />
+          )}
+
+          {laLoai3 && coHoaDon && (
+            <SelectWithAdd
+              label="Hình thức thanh toán"
+              data={[
+                { id: 'tm', name: 'Tiền mặt' },
+                { id: 'ck', name: 'Chuyển khoản' },
+              ]}
+              value={hinhThuc}
+              onChange={(val) => {
+                setHinhThucMoi(val);
+                setLoiHinhThuc('');
+              }}
+              onOpen={() => {}}
+              error={loiHinhThuc}
+              showAddButton={false}
+            />
+          )}
+
+          <FormField label="Ngày văn bản">
+            <Controller
+              name="ngayVb"
+              control={control}
+              render={({ field }) => (
+                <DatePicker
+                  format="dd/MM/yyyy"
+                  dayOfWeekFormatter={(date) => {
+                    const day = date.getDay();
+                    return day === 0 ? 'CN' : String(day + 1);
+                  }}
+                  // Parse theo giờ local để không bị lệch ngày do múi giờ
+                  value={field.value ? new Date(`${field.value}T00:00:00`) : null}
+                  onChange={(date) =>
+                    field.onChange(
+                      date && !Number.isNaN(date.getTime()) ? format(date, 'yyyy-MM-dd') : ''
+                    )
+                  }
+                  slotProps={{
+                    textField: {
+                      variant: 'standard',
+                      fullWidth: true,
+                      error: !!errors.ngayVb,
+                      helperText: errors.ngayVb?.message,
+                    },
+                  }}
+                />
+              )}
+            />
+          </FormField>
+
+          <FormField label="Ngày ký văn bản">
+            <Controller
+              name="ngayKy"
+              control={control}
+              render={({ field }) => (
+                <DatePicker
+                  format="dd/MM/yyyy"
+                  dayOfWeekFormatter={(date) => {
+                    const day = date.getDay();
+                    return day === 0 ? 'CN' : String(day + 1);
+                  }}
+                  value={field.value ? new Date(`${field.value}T00:00:00`) : null}
+                  onChange={(date) =>
+                    field.onChange(
+                      date && !Number.isNaN(date.getTime()) ? format(date, 'yyyy-MM-dd') : ''
+                    )
+                  }
+                  slotProps={{
+                    textField: {
+                      variant: 'standard',
+                      fullWidth: true,
+                      error: !!errors.ngayKy,
+                      helperText: errors.ngayKy?.message,
+                    },
+                  }}
+                />
+              )}
+            />
+          </FormField>
+
+          <FormField label="Nội dung">
             <TextField
               variant="standard"
               fullWidth
-              {...register('soVb')}
-              error={!!errors.soVb}
-              helperText={errors.soVb?.message}
+              error={!!errors.noiDung}
+              {...register('noiDung')}
+              helperText={errors.noiDung?.message}
             />
           </FormField>
-        )}
 
-        {laLoai3 && (
-          <SelectWithAdd
-            label="Mã phí"
-            data={dataMaPhi}
-            value={watch('maPhi')}
-            onChange={(val) => setValue('maPhi', val, { shouldValidate: true })}
-            onOpen={() => {}}
-            error={errors.maPhi?.message}
-            showAddButton={false}
-          />
-        )}
+          {/* Văn bản con kế thừa bộ phận của cha nên không hiện */}
+          {!coCha && (
+            <SelectWithAdd
+              label="Bộ phận"
+              data={dataBp}
+              value={watch('boPhan')}
+              onChange={(val) => setValue('boPhan', val, { shouldValidate: true })}
+              onOpen={() => {}}
+              error={errors.boPhan?.message}
+              showAddButton={false}
+            />
+          )}
 
-        <FormField label="Ngày văn bản">
-          <Controller
-            name="ngayVb"
-            control={control}
-            render={({ field }) => (
-              <DatePicker
-                format="dd/MM/yyyy"
-                dayOfWeekFormatter={(date) => {
-                  const day = date.getDay();
-                  return day === 0 ? 'CN' : String(day + 1);
-                }}
-                // Parse theo giờ local để không bị lệch ngày do múi giờ
-                value={field.value ? new Date(`${field.value}T00:00:00`) : null}
-                onChange={(date) =>
-                  field.onChange(
-                    date && !Number.isNaN(date.getTime()) ? format(date, 'yyyy-MM-dd') : ''
-                  )
-                }
-                slotProps={{
-                  textField: {
-                    variant: 'standard',
-                    fullWidth: true,
-                    error: !!errors.ngayVb,
-                    helperText: errors.ngayVb?.message,
-                  },
-                }}
-              />
-            )}
-          />
-        </FormField>
+          {/* Hoá đơn XML của phiếu đề xuất: xem, thêm, xoá */}
+          {laLoai3 && (
+            <HoaDonXmlList
+              dataSoHoaId={row.id}
+              xoaIds={xoaIds}
+              onDoiXoa={(id) =>
+                setXoaIds((cu) => (cu.includes(id) ? cu.filter((x) => x !== id) : [...cu, id]))
+              }
+              xmlFiles={xmlFiles}
+              onBoFile={(f) => setXmlFiles((cu) => cu.filter((x) => x !== f))}
+              onThem={() => openModal('importXml')}
+              disabled={isPending}
+            />
+          )}
+        </DialogContent>
 
-        <FormField label="Ngày ký văn bản">
-          <Controller
-            name="ngayKy"
-            control={control}
-            render={({ field }) => (
-              <DatePicker
-                format="dd/MM/yyyy"
-                dayOfWeekFormatter={(date) => {
-                  const day = date.getDay();
-                  return day === 0 ? 'CN' : String(day + 1);
-                }}
-                value={field.value ? new Date(`${field.value}T00:00:00`) : null}
-                onChange={(date) =>
-                  field.onChange(
-                    date && !Number.isNaN(date.getTime()) ? format(date, 'yyyy-MM-dd') : ''
-                  )
-                }
-                slotProps={{
-                  textField: {
-                    variant: 'standard',
-                    fullWidth: true,
-                    error: !!errors.ngayKy,
-                    helperText: errors.ngayKy?.message,
-                  },
-                }}
-              />
-            )}
-          />
-        </FormField>
+        <DialogActions>
+          <Button color="inherit" onClick={handleClose} disabled={isPending}>
+            Huỷ
+          </Button>
+          <Button type="submit" color="primary" variant="contained" disabled={isPending}>
+            {isPending ? 'Đang lưu...' : 'Cập nhật'}
+          </Button>
+        </DialogActions>
+      </form>
 
-        <FormField label="Nội dung">
-          <TextField
-            variant="standard"
-            fullWidth
-            error={!!errors.noiDung}
-            {...register('noiDung')}
-            helperText={errors.noiDung?.message}
-          />
-        </FormField>
-
-        {/* Văn bản con kế thừa bộ phận của cha nên không hiện */}
-        {!coCha && (
-          <SelectWithAdd
-            label="Bộ phận"
-            data={dataBp}
-            value={watch('boPhan')}
-            onChange={(val) => setValue('boPhan', val, { shouldValidate: true })}
-            onOpen={() => {}}
-            error={errors.boPhan?.message}
-            showAddButton={false}
-          />
-        )}
-      </DialogContent>
-
-      <DialogActions>
-        <Button color="inherit" onClick={handleClose} disabled={isPending}>
-          Huỷ
-        </Button>
-        <Button type="submit" color="primary" variant="contained" disabled={isPending}>
-          {isPending ? 'Đang lưu...' : 'Cập nhật'}
-        </Button>
-      </DialogActions>
-    </form>
+      <ModalManager open={open === 'importXml'} handleClose={closeModal}>
+        <ImportXmlSoHoa
+          handleClose={closeModal}
+          files={xmlFiles}
+          nutLuu="Cập nhật"
+          choXoaIds={xoaIds}
+          onConfirm={(files) => {
+            setXmlFiles(files);
+            closeModal();
+          }}
+        />
+      </ModalManager>
+    </>
   );
 }

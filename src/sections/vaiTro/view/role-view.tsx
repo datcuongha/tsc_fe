@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
+import { hasPermission } from 'src/routes/authGuard';
+
 import { getDataRole } from 'src/apis/role';
 import { DashboardContent } from 'src/layouts/dashboard';
 
@@ -47,7 +49,7 @@ export function RoleView() {
     <DashboardContent>
       <PageHeader
         title="Quản lý vai trò"
-        action={<ButtonGroup handleOpen={() => openModal('create')} />}
+        action={<ButtonGroup handleOpen={hasPermission('ROLE_CREATE') ? () => openModal('create') : undefined} />}
       />
 
       <PrimaryTemp
@@ -93,7 +95,7 @@ export function RoleView() {
               row={row}
               selected={table.selected.includes(row.id)}
               onSelectRow={() => table.onSelectRow(row.id)}
-              edit={() => openModal('edit', row)}
+              edit={hasPermission('ROLE_EDIT') ? () => openModal('edit', row) : undefined}
             />
           ))}
 

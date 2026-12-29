@@ -1,9 +1,11 @@
 import type { FilterField } from 'src/components/filter';
 
 import Swal from 'sweetalert2';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMemo, useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { hasPermission } from 'src/routes/authGuard';
 
 import { useAuth } from 'src/context/authContext';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -289,7 +291,7 @@ export function DonDatHangView() {
                 table.onResetPage();
               }}
               onOpenFilter={() => setOpenFilter(true)}
-              xoaPhieu={handleRemove}
+              xoaPhieu={hasPermission('DON_DAT_HANG_DELETE') ? handleRemove : undefined}
             />
           }
           head={
@@ -325,7 +327,11 @@ export function DonDatHangView() {
               printDX={() => handleOpenPhieu(row)}
               printDDH={() => openModal('inDonDatHang', row)}
               editDDH={() => openModal('editDonDatHang', row)}
-              editDatHangTM={() => openModal('editDatHangTM', row)}
+              editDatHangTM={
+                hasPermission('DAT_HANG_PIVOT')
+                  ? () => openModal('editDatHangTM', row)
+                  : undefined
+              }
               approveDDH={() => handleApprove(row)}
             />
           ))}

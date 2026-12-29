@@ -1,2 +1,2 @@
-export * from './alert'
 export * from './type'
+export * from './alert'

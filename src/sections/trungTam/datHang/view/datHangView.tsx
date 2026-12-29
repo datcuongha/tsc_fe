@@ -117,10 +117,6 @@ export function DatHangView() {
         toDate: dateRange.toDate,
       }));
 
-      // const mappedPivotXnt = (result.pivot_xnt || []).map((item: any) => ({
-      //   ...item,
-      // }));
-
       const mappedPivotXnt = result.pivot_xnt || [];
 
       setData({

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Box, Button } from '@mui/material';
 
 import { useDmhh } from 'src/routes/hooks/getDsApi';
+import { hasPermission } from 'src/routes/authGuard';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { importDmhh, syncDmhhKiot, importDinhMuc } from 'src/apis/danhMuc';
@@ -185,10 +186,10 @@ export function Dmhh() {
           title="Danh mục hàng hoá"
           action={
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button variant="contained" onClick={() => handleImport('dinhMuc')}>
+              {hasPermission('DMHH_IMPORT') && (<Button variant="contained" onClick={() => handleImport('dinhMuc')}>
                 Định mức
-              </Button>
-              <ButtonGroup handleImport={() => handleImport('dmhh')} handleGetApi={handleGetApi} />
+              </Button>)}
+              <ButtonGroup handleImport={hasPermission('DMHH_IMPORT') ? () => handleImport('dmhh') : undefined} handleGetApi={hasPermission('DMHH_API') ? handleGetApi : undefined} />
             </Box>
           }
         />

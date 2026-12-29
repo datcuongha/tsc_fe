@@ -16,7 +16,7 @@ import { Iconify } from 'src/components/iconify';
 export type DmMaPhiProps = {
   id: string;
   maPhi: number;
-  tenPhi: string;
+  name: string;
   noiDung: string;
   status: boolean;
 };
@@ -46,7 +46,7 @@ export function DmMaPhiTableRow({ row, selected, onSelectRow }: DmMaPhiTableRowP
         </TableCell>
 
         <TableCell>{row.maPhi}</TableCell>
-        <TableCell>{row.tenPhi}</TableCell>
+        <TableCell>{row.name}</TableCell>
         <TableCell>{row.noiDung}</TableCell>
         <TableCell sx={{ paddingLeft: '36px' }}>
           {row.status ? (

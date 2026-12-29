@@ -30,6 +30,8 @@ export type CreataSoHoaPayload = {
 
 export type CreateSoHoaProps = {
   handleClose: () => void;
+  /** Gọi sau khi tạo xong, để trang danh sách đưa về chỗ thấy được dòng mới */
+  onCreated?: () => void;
   // Có = đang thêm văn bản con của dòng này; không có = tạo văn bản gốc
   parent?: SoHoaProps | null;
 };

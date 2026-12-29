@@ -1,6 +1,5 @@
 import Swal from 'sweetalert2';
 import { useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 
 import { Add } from '@mui/icons-material';
 import InfoIcon from '@mui/icons-material/Info';
@@ -23,8 +22,10 @@ import {
   TablePagination,
 } from '@mui/material';
 
+import { useKho } from 'src/routes/hooks/getDsApi';
+
 import { processTotal } from 'src/apis/datHang';
-import { getAllKho, getDmhhByMaHang } from 'src/apis/danhMuc';
+import { getDmhhByMaHang } from 'src/apis/danhMuc';
 
 import { showAlert } from 'src/components/alert';
 import { LoadingBackdrop } from 'src/components/loading';
@@ -95,10 +96,7 @@ export function TongHop({
     tenHang: '',
   });
 
-  const { data: dataKho = [] } = useQuery({
-    queryKey: ['dmKho'],
-    queryFn: getAllKho,
-  });
+  const { data: dataKho = [] } = useKho();
 
   const handleBack = async () => {
     const result = await Swal.fire({
@@ -138,23 +136,6 @@ export function TongHop({
   });
 
   const paginatedData = filteredData.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
-
-  // const lastItem = pivot[pivot.length - 1];
-
-  // const fromDate = lastItem?.fromDate
-  //   ? new Date(lastItem.fromDate).toLocaleDateString('vi-VN')
-  //   : '';
-
-  // const toDate = lastItem?.toDate ? new Date(lastItem.toDate).toLocaleDateString('vi-VN') : '';
-
-  // const dateSource = pivot.find((item) => item.fromDate && item.toDate);
-
-  // const rawFromDate = dateSource?.fromDate;
-  // const rawToDate = dateSource?.toDate;
-
-  // const fromDate = rawFromDate ? new Date(rawFromDate).toLocaleDateString('vi-VN') : '';
-
-  // const toDate = rawToDate ? new Date(rawToDate).toLocaleDateString('vi-VN') : '';
 
   const dateSource = pivot.find((item) => !item.isNew && item.fromDate && item.toDate);
 
@@ -299,12 +280,6 @@ export function TongHop({
               'Xuất bán': productXnt?.['Xuất bán'] ?? null,
               'Tồn cuối kì': productXnt?.['Tồn cuối kì'] ?? null,
 
-              // // Cảnh báo chỉ lấy tại đây
-              // 'Cảnh báo': xntRows[0]?.['Cảnh báo'] ?? 'SKU chưa có trong định mức',
-
-              // // Không lấy nhầm dữ liệu Cảnh báo
-              // // 'SL có thể đặt hàng': productXnt?.['SL tồn kho tối ưu'] ?? 0,
-              // 'SL có thể đặt hàng': slCoTheDat,
               'Cảnh báo': canhBao,
               'SL có thể đặt hàng': slCoTheDat,
             }

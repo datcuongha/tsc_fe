@@ -45,9 +45,9 @@ type UserTableRowProps = {
   row: UserProps;
   selected: boolean;
   onSelectRow: () => void;
-  onEditUser: () => void;
-  onChangPass: () => void;
-  phanQuyenUser: () => void;
+  onEditUser?: () => void;
+  onChangPass?: () => void;
+  phanQuyenUser?: () => void;
   // Thụt lề (px) khi nằm trong nhóm Khối > Bộ phận
   indent?: number;
 };
@@ -95,9 +95,11 @@ export function UserTableRow({
         </TableCell>
 
         <TableCell align="right">
-          <IconButton onClick={handleOpenPopover}>
-            <Iconify icon="eva:more-vertical-fill" />
-          </IconButton>
+          {(onEditUser || phanQuyenUser || onChangPass) && (
+            <IconButton onClick={handleOpenPopover}>
+              <Iconify icon="eva:more-vertical-fill" />
+            </IconButton>
+          )}
         </TableCell>
       </TableRow>
 
@@ -124,35 +126,41 @@ export function UserTableRow({
             },
           }}
         >
-          <MenuItem
-            onClick={() => {
-              handleClosePopover();
-              onEditUser();
-            }}
-          >
-            <Iconify icon="solar:pen-bold" />
-            Cập nhật
-          </MenuItem>
+          {onEditUser && (
+            <MenuItem
+              onClick={() => {
+                handleClosePopover();
+                onEditUser();
+              }}
+            >
+              <Iconify icon="solar:pen-bold" />
+              Cập nhật
+            </MenuItem>
+          )}
 
-          <MenuItem
-            onClick={() => {
-              handleClosePopover();
-              phanQuyenUser();
-            }}
-          >
-            <Iconify icon="custom:user-permission" />
-            Phân quyền
-          </MenuItem>
+          {phanQuyenUser && (
+            <MenuItem
+              onClick={() => {
+                handleClosePopover();
+                phanQuyenUser();
+              }}
+            >
+              <Iconify icon="custom:user-permission" />
+              Phân quyền
+            </MenuItem>
+          )}
 
-          <MenuItem
-            onClick={() => {
-              handleClosePopover();
-              onChangPass();
-            }}
-          >
-            <Iconify icon="custom:change-pass" />
-            Đổi mật khẩu
-          </MenuItem>
+          {onChangPass && (
+            <MenuItem
+              onClick={() => {
+                handleClosePopover();
+                onChangPass();
+              }}
+            >
+              <Iconify icon="custom:change-pass" />
+              Đổi mật khẩu
+            </MenuItem>
+          )}
         </MenuList>
       </Popover>
     </>

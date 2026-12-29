@@ -18,6 +18,8 @@ import {
   InputAdornment,
 } from '@mui/material';
 
+import { getCurrentUser } from 'src/routes/authGuard';
+
 import { changePass } from 'src/apis/user';
 
 import { Iconify } from 'src/components/iconify';
@@ -28,6 +30,10 @@ import { widthImport } from 'src/sections/invoice-it/utils';
 import type { EditChangePassForm, EditChangePassProps } from './type';
 
 const editSchema = object({
+  passCu: string().when('$tuDoi', {
+    is: true,
+    then: (s) => s.required('Vui lòng nhập mật khẩu hiện tại'),
+  }),
   pass: string()
     .required('Không để trống mật khẩu')
     .matches(
@@ -41,6 +47,8 @@ const editSchema = object({
 
 export function ChangePass({ handleClose, data }: EditChangePassProps) {
   const queryClient = useQueryClient();
+  // Tự đổi mật khẩu của mình thì phải nhập mật khẩu đang dùng; quản trị đặt lại cho người khác thì không
+  const tuDoi = Number(data?.userId) === getCurrentUser()?.userId;
   const [showPass, setShowPass] = useState(false);
   const [showConfPass, setShowConfPass] = useState(false);
 
@@ -51,14 +59,16 @@ export function ChangePass({ handleClose, data }: EditChangePassProps) {
     watch,
   } = useForm({
     defaultValues: {
+      passCu: '',
       pass: '',
       confirmPass: '',
     },
     resolver: yupResolver(editSchema),
+    context: { tuDoi },
     mode: 'onTouched',
   });
   const pass = watch('pass');
-  
+
   const { mutate } = useMutation({
     mutationFn: (values: EditChangePassForm) => {
       const forrmatValues = {
@@ -68,7 +78,7 @@ export function ChangePass({ handleClose, data }: EditChangePassProps) {
       return changePass(forrmatValues);
     },
     onError: (error) => {
-      showAlert(error);
+      showAlert({ type: 'error', message: String(error) });
     },
     onSuccess: () => {
       showAlert({ type: 'success', message: 'Thành công' });
@@ -86,9 +96,34 @@ export function ChangePass({ handleClose, data }: EditChangePassProps) {
     <form onSubmit={handleSubmit(handleFormSubmit)}>
       <DialogTitle>Đổi mật khẩu</DialogTitle>
       <DialogContent>
+        {tuDoi && (
+          <Grid
+            container
+            spacing={2}
+            alignItems="center"
+            justifyContent="flex-start"
+            sx={{ mb: 1 }}
+          >
+            <Grid item xs={4}>
+              <InputLabel>Mật khẩu hiện tại</InputLabel>
+            </Grid>
+            <Grid item xs={8}>
+              <TextField
+                sx={{ ...widthImport }}
+                variant="standard"
+                type="password"
+                autoComplete="current-password"
+                error={!!errors.passCu}
+                {...register('passCu')}
+                helperText={errors.passCu?.message}
+              />
+            </Grid>
+          </Grid>
+        )}
+
         <Grid container spacing={2} alignItems="center" justifyContent="flex-start" sx={{ mb: 1 }}>
           <Grid item xs={4}>
-            <InputLabel>Mật khẩu</InputLabel>
+            <InputLabel>Mật khẩu mới</InputLabel>
           </Grid>
           <Grid item xs={8}>
             <TextField

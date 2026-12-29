@@ -22,7 +22,6 @@ export const creatRole = async (payload) => {
 
 // ----- GÁN PHÂN QUYỀN VÀO VAI TRÒ ----- //
 export const vaiTroPhanQuyen = async (payload) => {
-  console.log('data:',payload);
 
   try {
     const response = await fetcher.post('/vaiTro/vaiTroPhanQuyen', payload);

@@ -1,16 +1,16 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import React, { useRef, useState, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   Box,
   Alert,
   Table,
+  Paper,
   Button,
   Dialog,
   TableRow,
   Backdrop,
-  TableContainer,
   TableHead,
   TableCell,
   TableBody,
@@ -18,11 +18,13 @@ import {
   DialogTitle,
   DialogActions,
   DialogContent,
+  TableContainer,
   CircularProgress,
-  Paper,
 } from '@mui/material';
 
-import { editSLPGD, duyetPhieu, tuChoiPhieu, getPhieuById } from 'src/apis/datHang';
+import { usePhieuDuyet } from 'src/routes/hooks/getDsApi';
+
+import { editSLPGD, duyetPhieu, tuChoiPhieu } from 'src/apis/datHang';
 
 import { showAlert } from 'src/components/alert';
 
@@ -51,15 +53,7 @@ export function DuyetDetailView() {
     data: responseDuyet,
     error,
     isLoading,
-  } = useQuery({
-    queryKey: ['phieuDuyet', id],
-
-    queryFn: () => getPhieuById(id),
-
-    enabled: !!id,
-
-    retry: false,
-  });
+  } = usePhieuDuyet(id);
 
   const dataDuyet = responseDuyet ?? {};
 
@@ -78,14 +72,6 @@ export function DuyetDetailView() {
   const duyetCap1 = dataDuyet?.phieuDatHangDuyet?.find(
     (x: any) => x.capDuyet === 1 && x.trangThai === 'DA_DUYET'
   );
-
-  //   // =====================================================
-  //   // NGƯỜI DUYỆT CẤP 2
-  //   // =====================================================
-
-  //   const duyetCap2 = dataDuyet?.phieuDatHangDuyet?.find(
-  //     (x: any) => x.capDuyet === 2 && x.trangThai === 'DA_DUYET'
-  //   );
 
   // =====================================================
   // LOAD DETAIL

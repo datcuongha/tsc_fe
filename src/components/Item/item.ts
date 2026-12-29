@@ -155,7 +155,7 @@ export const headLabel = {
   ],
   dmMaPhi: [
     { id: 'maPhi', label: 'Mã phí' },
-    { id: 'tenPhi', label: 'Tên phí' },
+    { id: 'name', label: 'Tên phí' },
     { id: 'noiDung', label: 'Diễn giải' },
     { id: 'status', label: 'Trạng thái' },
     { id: 'trong', label: '' },

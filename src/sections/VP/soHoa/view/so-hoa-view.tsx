@@ -2,7 +2,10 @@ import Swal from 'sweetalert2';
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { getUserPermissions } from 'src/routes/authGuard';
+import { Box, Card, Typography, CardActionArea } from '@mui/material';
+
+import { hasPermission } from 'src/routes/authGuard';
+import { useDmLoaiVb } from 'src/routes/hooks/getDsApi';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 import { getAllSoHoa, deleteSoHoa } from 'src/apis/soHoa';
@@ -23,10 +26,10 @@ import { MONTH_OPTIONS } from 'src/sections/trungTam/donDatHang/filter';
 import { emptyRows } from '../utils';
 import { ViewFile } from '../viewFile';
 import { EditSoHoa } from '../editSoHoa';
+import { INITIAL_FILTERS } from './type';
 import { CreateSoHoa } from '../createSoHoa';
 import { InPhieuDeXuat } from '../inPhieuDeXuat';
 import { SoHoaTableHead } from '../soHoa-table-head';
-import { FILE_OPTIONS, INITIAL_FILTERS } from './type';
 import { SoHoaTableToolbar } from '../soHoa-table-toolbar';
 import { SoHoaTableRow, type SoHoaProps } from '../soHoa-table-row';
 
@@ -50,6 +53,7 @@ export function SoHoaView() {
         limit: rowsPerPage,
         search,
         boPhan: filters.boPhanId,
+        loaiVb: filters.loaiVbId.join(','),
         file: filters.file,
         fromDate: filters.fromDate,
         toDate: filters.toDate,
@@ -59,8 +63,10 @@ export function SoHoaView() {
     placeholderData: (previousData) => previousData,
   });
 
+  const { data: dataDmLoaiVb } = useDmLoaiVb();
+
   // Chỉ người có quyền xoá mới thấy nút xoá
-  const canDelete = getUserPermissions().includes('SO_HOA_DELETE');
+  const canDelete = hasPermission('SO_HOA_DELETE');
 
   const deleteMutation = useMutation({
     mutationFn: (ids: number[]) => deleteSoHoa(ids),
@@ -100,6 +106,13 @@ export function SoHoaView() {
 
   const total = data?.total ?? 0;
 
+  // Theo các bộ lọc đang chọn, trừ bộ lọc File. Bấm vào ô thì lọc theo `file` của ô đó
+  const thongKe = [
+    { label: 'Tổng văn bản', file: '', value: data?.thongKe?.tong, color: 'text.primary' },
+    { label: 'Đã up file', file: 'Đã có file', value: data?.thongKe?.daUp, color: 'success.main' },
+    { label: 'Chưa up file', file: 'Chưa có file', value: data?.thongKe?.chuaUp, color: 'warning.main' },
+  ];
+
   const handleChangePage = (
     _event: React.MouseEvent<HTMLButtonElement> | null,
     newPage: number
@@ -120,6 +133,14 @@ export function SoHoaView() {
     table.onSelectAllRows(false, []);
   };
 
+  // Văn bản mới nằm đầu trang 1 và chưa có file: bỏ những gì đang che nó
+  const handleCreated = () => {
+    setPage(0);
+    setSearch('');
+    setFilters((prev) => (prev.file === 'Đã có file' ? { ...prev, file: '' } : prev));
+    table.onSelectAllRows(false, []);
+  };
+
   const handleResetFilters = () => {
     setFilters(INITIAL_FILTERS);
     setPage(0);
@@ -128,6 +149,7 @@ export function SoHoaView() {
 
   const canReset =
     filters.boPhanId.length > 0 ||
+    filters.loaiVbId.length > 0 ||
     Boolean(filters.file) ||
     Boolean(filters.fromDate) ||
     Boolean(filters.toDate) ||
@@ -158,16 +180,22 @@ export function SoHoaView() {
       .sort((a, b) => Number(b) - Number(a))
       .map((year) => ({ value: year, label: year }));
 
+    // Lấy từ danh mục để có đủ loại, không chỉ các loại ở trang đang xem
+    const loaiVbOptions = (dataDmLoaiVb ?? []).map((item) => ({
+      value: String(item.id),
+      label: item.name ?? '',
+    }));
+
     return [
       { type: 'multiSelect', key: 'boPhanId', label: 'Bộ phận', options: bpOptions },
-      { type: 'select', key: 'file', label: 'File', options: FILE_OPTIONS },
+      { type: 'multiSelect', key: 'loaiVbId', label: 'Loại văn bản', options: loaiVbOptions },
       { type: 'divider', key: 'd1' },
       { type: 'date', key: 'fromDate', label: 'Từ ngày' },
       { type: 'date', key: 'toDate', label: 'Đến ngày' },
       { type: 'select', key: 'month', label: 'Tháng', options: MONTH_OPTIONS },
       { type: 'select', key: 'year', label: 'Năm', options: yearOptions },
     ];
-  }, [dataSoHoa]);
+  }, [dataSoHoa, dataDmLoaiVb]);
 
   return (
     <DashboardContent>
@@ -176,7 +204,7 @@ export function SoHoaView() {
         action={
           <ButtonGroup
             // Nút Tạo ở đầu trang: không truyền data => không có văn bản cha
-            handleOpen={() => openModal('createSoHoa', null)}
+            handleOpen={hasPermission('SO_HOA_CREATE') ? () => openModal('createSoHoa', null) : undefined}
             handleExport={() =>
               handleExportData({
                 data: dataSoHoa,
@@ -187,6 +215,38 @@ export function SoHoaView() {
           />
         }
       />
+      <Box
+        sx={{
+          mb: 3,
+          gap: 2,
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, 1fr)',
+        }}
+      >
+        {thongKe.map((item) => (
+          <Card
+            key={item.label}
+            sx={{
+              border: '2px solid',
+              borderColor: filters.file === item.file ? item.color : 'transparent',
+            }}
+          >
+            <CardActionArea
+              aria-pressed={filters.file === item.file}
+              onClick={() => handleSetFilters({ file: item.file })}
+              sx={{ p: 2, height: 1 }}
+            >
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {item.label}
+              </Typography>
+              <Typography variant="h4" sx={{ color: item.color }}>
+                {item.value == null ? '–' : Number(item.value).toLocaleString('vi-VN')}
+              </Typography>
+            </CardActionArea>
+          </Card>
+        ))}
+      </Box>
+
       <PrimaryTemp
         toolbar={
           <SoHoaTableToolbar
@@ -233,11 +293,12 @@ export function SoHoaView() {
             key={row.id}
             row={row}
             selected={table.selected.includes(String(row.id))}
+            chiThieuFile={filters.file === 'Chưa có file'}
             onSelectRow={() => table.onSelectRow(String(row.id))}
-            onEditSoHoa={(selectedRow) => openModal('editSoHoa', selectedRow)}
+            onEditSoHoa={hasPermission('SO_HOA_EDIT') ? (selectedRow) => openModal('editSoHoa', selectedRow) : undefined}
             onPrintSoHoa={(selectedRow) => openModal('inDeXuat', selectedRow)}
             // Bấm "Thêm" trên dòng gốc: mở modal tạo kèm văn bản cha
-            onAddSoHoa={(parent) => openModal('createSoHoa', parent)}
+            onAddSoHoa={hasPermission('SO_HOA_CREATE') ? (parent) => openModal('createSoHoa', parent) : undefined}
             // File của chính văn bản
             onViewSoHoa={(r) =>
               openModal('view', {
@@ -267,6 +328,7 @@ export function SoHoaView() {
         {open === 'createSoHoa' && (
           <CreateSoHoa
             handleClose={closeModal}
+            onCreated={handleCreated}
             // dataModal có khi bấm "Thêm" từ dòng gốc, không có khi bấm nút Tạo
             parent={dataModal}
           />

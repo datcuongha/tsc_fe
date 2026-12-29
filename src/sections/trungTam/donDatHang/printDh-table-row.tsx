@@ -67,7 +67,7 @@ type PrintDhTableRowProps = {
   printDX: () => void;
   printDDH: () => void;
   editDDH: () => void;
-  editDatHangTM: () => void;
+  editDatHangTM?: () => void;
   approveDDH: () => void;
 };
 
@@ -224,16 +224,18 @@ export function PrintDhTableRow({
             In đặt hàng
           </MenuItem>
 
-          <MenuItem
-            onClick={() => {
-              handleClosePopover();
-              editDatHangTM();
-            }}
-            disabled={['TRA_LAI'].includes(row.trangThai)}
-          >
-            <Iconify icon="solar:pen-bold" />
-            Cập nhật đặt hàng
-          </MenuItem>
+          {editDatHangTM && (
+            <MenuItem
+              onClick={() => {
+                handleClosePopover();
+                editDatHangTM();
+              }}
+              disabled={['TRA_LAI'].includes(row.trangThai)}
+            >
+              <Iconify icon="solar:pen-bold" />
+              Cập nhật đặt hàng
+            </MenuItem>
+          )}
         </MenuList>
       </Popover>
     </>

@@ -13,7 +13,6 @@ type DmnccTableToolbarProps = {
   numSelected: number;
   filterName: string;
   onFilterName: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  // delUser: () => void;
 };
 
 export function DmnccTableToolbar({ numSelected, filterName, onFilterName }: DmnccTableToolbarProps) {

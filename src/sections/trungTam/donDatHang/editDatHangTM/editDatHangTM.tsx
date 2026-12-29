@@ -1,6 +1,6 @@
 import Swal from 'sweetalert2';
 import { useRef, useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { Add } from '@mui/icons-material';
 import InfoIcon from '@mui/icons-material/Info';
@@ -23,8 +23,10 @@ import {
   TablePagination,
 } from '@mui/material';
 
+import { useKho } from 'src/routes/hooks/getDsApi';
+
 import { editDatHangTM } from 'src/apis/datHang';
-import { getAllKho, getDmhhByMaHang } from 'src/apis/danhMuc';
+import { getDmhhByMaHang } from 'src/apis/danhMuc';
 
 import { showAlert } from 'src/components/alert';
 import { ButtonGroup } from 'src/components/button';
@@ -122,10 +124,7 @@ export function EditDatHangTM({ data, handleClose }: EditDatHangTMProps) {
 
   const paginatedData = filteredData.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
-  const { data: dataKho = [] } = useQuery({
-    queryKey: ['dmKho'],
-    queryFn: getAllKho,
-  });
+  const { data: dataKho = [] } = useKho();
 
   const editMutation = useMutation({
     mutationFn: editDatHangTM,
@@ -491,44 +490,6 @@ export function EditDatHangTM({ data, handleClose }: EditDatHangTMProps) {
 
               const slCoTheDat: number | string =
                 rawSlCoTheDat == null ? 'SKU chưa có trong định mức' : rawSlCoTheDat;
-              // const totalTon = xntRows.reduce((sum, item) => sum + Number(item.tonCuoi ?? 0), 0);
-
-              // const tonToiUu = Number(xntRows[0]?.slTonToiUu ?? 0);
-
-              // const detailByCode = data.phieuDatHangDetail?.find(
-              //   (item) => item.maHang?.trim().toUpperCase() === code
-              // );
-              // =====================================================
-              // XNT FALLBACK THEO MÃ HÀNGÍ
-              // ưu tiên dòng có SL tồn tối ưu
-              // =====================================================
-              // const xntByCode = data.xntDetail?.find(
-              //   (item) => item.maHang?.trim().toUpperCase() === code && item.slTonToiUu != null
-              // );
-
-              // =====================================================
-              // CẢNH BÁO
-              // =====================================================
-              // const canhBao =
-              //   detailByCode?.canhBao ??
-              //   xntByCode?.canhBao ??
-              //   row.canhBao ??
-              //   'SKU chưa có trong định mức';
-
-              // =====================================================
-              // SL CÓ THỂ ĐẶT
-              // =====================================================
-              // const slCoTheDat: number | string =
-              //   detailByCode?.['slCoTheDat'] ??
-              //   xntByCode?.['slTonToiUu'] ??
-              //   'SKU chưa có trong định mức';
-
-              // const slCoTheDat: number | string =
-              //   xntRows.length === 0
-              //     ? 'SKU chưa có trong định mức'
-              //     : totalTon <= tonToiUu
-              //       ? tonToiUu - totalTon
-              //       : 'Vượt tồn tối ưu';
 
               return (
                 <TableRow

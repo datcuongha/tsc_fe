@@ -185,9 +185,6 @@ export function InDonDatHang({ data, handleClose }: InDonDatHangProps) {
   }
 `,
 
-    // onAfterPrint: () => {
-    //   handleClose();
-    // },
   });
 
   const handleSaveAndPrint = async () => {

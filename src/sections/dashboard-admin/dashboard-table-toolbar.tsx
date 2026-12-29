@@ -6,7 +6,7 @@ type DashboardTableToolbarProps = {
     numSelected: number;
     filterName: string;
     onFilterName: (event: React.ChangeEvent<HTMLInputElement>) => void;
-    delDashboardAdmin: () => void,
+    delDashboardAdmin?: () => void,
 }
 
 export function DahsboardAdminTableToolbar({ numSelected, filterName, onFilterName,delDashboardAdmin }: DashboardTableToolbarProps) {
@@ -44,7 +44,7 @@ export function DahsboardAdminTableToolbar({ numSelected, filterName, onFilterNa
                     sx={{ maxWidth: 320 }}
                 />
             )}
-            {numSelected > 0 ? (
+            {numSelected > 0 && delDashboardAdmin ? (
                 <Tooltip title="Delete">
                     <IconButton onClick={delDashboardAdmin} sx={{ color: 'error.main' }}>
                         <Iconify icon="solar:trash-bin-trash-bold" />

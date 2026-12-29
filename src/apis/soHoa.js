@@ -32,6 +32,30 @@ export const editSoHoa = async (payload) => {
   }
 };
 
+
+// ----- HỒ SƠ ĐÍNH KÈM THEO LOẠI VĂN BẢN ----- //
+// kemIds: id đang gắn vào văn bản (form sửa), luôn có trong danh sách
+export const getDmHoSoDinhKem = async (loaiVbId, kemIds = []) => {
+  try {
+    const response = await fetcher('/danhMuc/dmHoSoDinhKem', {
+      params: { loaiVbId, kemIds: kemIds.join(',') },
+    });
+    return response.data.content;
+  } catch (error) {
+    throw error.response?.data?.message ?? error.message;
+  }
+};
+
+// Gõ tên mới thì lưu luôn vào loại văn bản đang chọn. Trả về { id, name, daCo }
+export const themDmHoSoDinhKem = async (payload) => {
+  try {
+    const response = await fetcher.post('/danhMuc/themDmHoSoDinhKem', payload);
+    return response.data.content;
+  } catch (error) {
+    throw error.response?.data?.message ?? error.message;
+  }
+};
+
 // Với API trả file (blob), nội dung lỗi cũng là blob nên phải đọc ra mới có thông báo
 const layLoiBlob = async (error, macDinh) => {
   const data = error.response?.data;
@@ -159,6 +183,81 @@ export const deleteSoHoa = async (id) => {
   }
 };
 
+// ----- GIÁM ĐỐC KHỐI CỦA VĂN BẢN ----- //
+// Trả về { tenKhoi, giamDoc: { fullName, chucVu } | null }
+export const getGiamDocKhoi = async (id) => {
+  try {
+    const response = await fetcher('/so-hoa/getGiamDocKhoi', { params: { id } });
+    return response.data.content;
+  } catch (error) {
+    throw error.response?.data?.message ?? 'Không lấy được giám đốc khối';
+  }
+};
+
+// ----- BÁO CÁO CHI PHÍ (hoá đơn XML của các phiếu đề xuất) ----- //
+export const getBaoCaoChiPhi = async () => {
+  try {
+    const response = await fetcher('/invoice-it/getBaoCaoChiPhi');
+    return response.data.content;
+  } catch (error) {
+    throw error.response?.data?.message ?? 'Không lấy được báo cáo chi phí';
+  }
+};
+
+// ----- ĐỊNH MỨC CHI PHÍ THEO NĂM CỦA TỪNG MÃ PHÍ ----- //
+// Trả về { duocSua, xemTatCa, ds: [{ maPhi, name, status, soTien }] }
+export const getDinhMucChiPhi = async (nam) => {
+  try {
+    const response = await fetcher('/invoice-it/getDinhMucChiPhi', { params: { nam } });
+    return response.data.content;
+  } catch (error) {
+    throw error.response?.data?.message ?? 'Không lấy được định mức';
+  }
+};
+
+export const luuDinhMucChiPhi = async ({ nam, ds }) => {
+  try {
+    const response = await fetcher.post('/invoice-it/luuDinhMucChiPhi', { nam, ds });
+    return response.data;
+  } catch (error) {
+    throw error.response?.data?.message ?? 'Không lưu được định mức';
+  }
+};
+
+// ----- CÁC HOÁ ĐƠN XML CỦA MỘT PHIẾU ĐỀ XUẤT ----- //
+export const getXmlSoHoa = async (dataSoHoaId) => {
+  try {
+    const response = await fetcher('/invoice-it/getXmlSoHoa', { params: { dataSoHoaId } });
+    return response.data.content;
+  } catch (error) {
+    throw error.response?.data?.message ?? 'Không lấy được hoá đơn XML';
+  }
+};
+
+// ----- XOÁ HOÁ ĐƠN XML KHỎI PHIẾU ĐỀ XUẤT ----- //
+export const xoaXmlSoHoa = async ({ dataSoHoaId, ids }) => {
+  try {
+    const response = await fetcher.post('/invoice-it/xoaXmlSoHoa', { dataSoHoaId, ids });
+    return response.data.content;
+  } catch (error) {
+    throw error.response?.data?.message ?? 'Không xoá được hoá đơn XML';
+  }
+};
+
+// ----- KIỂM TRA FILE XML ĐÃ NHẬP CHƯA (không lưu) ----- //
+// Trả về mảng theo đúng thứ tự file:
+// { status: 'moi' | 'daNhap' | 'loi', phieuId?, hoaDonId?, message? }
+export const kiemTraXmlSoHoa = async (files) => {
+  try {
+    const fd = new FormData();
+    files.forEach((f) => fd.append('files', f));
+    const response = await fetcher.post('/invoice-it/kiemTraXmlSoHoa', fd);
+    return response.data.content;
+  } catch (error) {
+    throw error.response?.data?.message ?? 'Có lỗi xảy ra!';
+  }
+};
+
 // ----- IMPORT XML ----- //
 export const importXmlSoHoa = async ({ files, dataSoHoaId, ptThanhToan }) => {
   try {
@@ -173,4 +272,3 @@ export const importXmlSoHoa = async ({ files, dataSoHoaId, ptThanhToan }) => {
     throw error.response?.data?.message ?? 'Có lỗi xảy ra!';
   }
 };
-

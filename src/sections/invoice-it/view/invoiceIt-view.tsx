@@ -15,6 +15,8 @@ import {
   TablePagination,
 } from '@mui/material';
 
+import { hasPermission } from 'src/routes/authGuard';
+
 import { delInv, getInvoiceXlm } from 'src/apis/it';
 import { DashboardContent } from 'src/layouts/dashboard';
 
@@ -162,8 +164,8 @@ export function InvoiceItView() {
           Invoices
         </Typography>
         <ButtonGroup
-          handleOpen={handleOpenCreate}
-          handleImport={handleOpenImport}
+          handleOpen={hasPermission('INVOICE_CREATE') ? handleOpenCreate : undefined}
+          handleImport={hasPermission('INVOICE_IMPORT') ? handleOpenImport : undefined}
           handleExport={() =>
             handleExportData({
               data: dataFiltered,
@@ -181,7 +183,7 @@ export function InvoiceItView() {
             setFilterName(event.target.value);
             table.onResetPage();
           }}
-          delInv={handleRemove}
+          delInv={hasPermission('INVOICE_DELETE') ? handleRemove : undefined}
         />
 
         <Scrollbar>
@@ -276,7 +278,7 @@ export function InvoiceItView() {
                         table.onSelectRow(row.id);
                         setRowSelect(row);
                       }}
-                      onEditRow={() => handleOpenEdit(row)}
+                      onEditRow={hasPermission('INVOICE_EDIT') ? () => handleOpenEdit(row) : undefined}
                       onViewRow={() => handeleOpenView(row)}
                     />
                   ))}

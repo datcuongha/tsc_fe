@@ -17,7 +17,8 @@ import {
   InputAdornment,
 } from '@mui/material';
 
-import { useRole, useUsers, useBoPhan } from 'src/routes/hooks/getDsApi';
+import { hasPermission } from 'src/routes/authGuard';
+import { useRole, useBoPhan } from 'src/routes/hooks/getDsApi';
 
 import { createUser } from 'src/apis/user';
 
@@ -31,69 +32,6 @@ import { CreateBoPhan } from 'src/sections/boPhan/createBp';
 import { widthImport } from 'src/sections/invoice-it/utils';
 
 import type { CreateUserForm, CreateUserPros, CreateUserPayload } from './type';
-
-// Kiểu dữ liệu dành cho SelectWithAdd
-// type OptionType = {
-//   id: string | number;
-//   name: string;
-//   status: boolean;
-// };
-
-// // Kiểu người dùng dành cho Autocomplete
-// type UserOption = {
-//   userId: number;
-//   fullName: string;
-//   boPhanId?: number | null;
-//   status: boolean;
-// };
-
-// Kiểu response API có thể trả về
-// type ListResponse<T> = {
-//   content?: T[] | ListResponse<T>;
-//   data?: T[] | ListResponse<T>;
-//   items?: T[] | ListResponse<T>;
-// };
-
-// // Chuyển response API thành mảng
-// const extractArray = <T,>(value: unknown): T[] => {
-//   if (Array.isArray(value)) {
-//     return value as T[];
-//   }
-
-//   if (!value || typeof value !== 'object') {
-//     return [];
-//   }
-
-//   const response = value as ListResponse<T>;
-
-//   if (Array.isArray(response.content)) {
-//     return response.content;
-//   }
-
-//   if (Array.isArray(response.data)) {
-//     return response.data;
-//   }
-
-//   if (Array.isArray(response.items)) {
-//     return response.items;
-//   }
-
-//   // Hỗ trợ response lồng nhau:
-//   // { data: { content: [...] } }
-//   if (response.content && typeof response.content === 'object') {
-//     return extractArray<T>(response.content);
-//   }
-
-//   if (response.data && typeof response.data === 'object') {
-//     return extractArray<T>(response.data);
-//   }
-
-//   if (response.items && typeof response.items === 'object') {
-//     return extractArray<T>(response.items);
-//   }
-
-//   return [];
-// };
 
 const createUserSchema = object({
   userName: string().trim().required('Không để trống tên đăng nhập'),
@@ -220,10 +158,7 @@ export function CreateUser({ handleClose }: CreateUserPros) {
 
   const selectedRole = watch('vaiTro');
 
-  // const selectedManagerId = watch('managerId');
-
   // Lọc quản lý theo bộ phận đã chọn
-  // const filteredUsers = dataUser.filter((item) => String(item.boPhanId) === String(selectedBoPhan));
 
   const { mutate, isPending } = useMutation<unknown, Error, CreateUserPayload>({
     mutationFn: (values: CreateUserPayload) => {
@@ -380,6 +315,7 @@ export function CreateUser({ handleClose }: CreateUserPros) {
                       })
                     }
                     onOpen={() => openModal('role')}
+                    showAddButton={hasPermission('ROLE_CREATE')}
                     error={errors.vaiTro?.message}
                   />
 

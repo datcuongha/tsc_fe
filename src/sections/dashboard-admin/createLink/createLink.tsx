@@ -60,6 +60,10 @@ export function CreateLink({ handleClose }: createLinkProps) {
       queryClient.invalidateQueries({
         queryKey: ['dataDashboardAdmin'],
       });
+      // Cập nhật luôn menu báo cáo
+      queryClient.invalidateQueries({
+        queryKey: ['myReports'],
+      });
     },
   });
 

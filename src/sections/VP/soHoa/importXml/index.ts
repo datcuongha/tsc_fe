@@ -1,2 +1,2 @@
-export * from './importXml'
 export * from './type'
+export * from './importXml'

@@ -34,9 +34,6 @@ export function DashboardContent({
           flexDirection: 'column',
           pt: 'var(--layout-dashboard-content-pt)',
           pb: 'var(--layout-dashboard-content-pb)',
-          // [theme.breakpoints.up(layoutQuery)]: {
-          //   px: 'var(--layout-dashboard-content-px)',
-          // },
           ...(disablePadding && {
             p: {
               xs: 0,

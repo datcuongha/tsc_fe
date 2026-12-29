@@ -1,5 +1,6 @@
 export type SoHoaFiltersState = {
   boPhanId: string[];
+  loaiVbId: string[];
   file: string;
   fromDate: string;
   toDate: string;
@@ -9,14 +10,10 @@ export type SoHoaFiltersState = {
 
 export const INITIAL_FILTERS: SoHoaFiltersState = {
   boPhanId: [],
+  loaiVbId: [],
   file: '',
   fromDate: '',
   toDate: '',
   month: '',
   year: '',
 };
-
-export const FILE_OPTIONS = [
-  { value: 'Đã có file', label: 'Đã có file' },
-  { value: 'Chưa có file', label: 'Chưa có file' },
-];

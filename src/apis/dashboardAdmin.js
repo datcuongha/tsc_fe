@@ -10,6 +10,16 @@ export const getAllDashboardAdmin = async () => {
   }
 };
 
+// ----- LẤY BÁO CÁO USER ĐƯỢC XEM (menu + trang xem) ----- //
+export const getMyReports = async () => {
+  try {
+    const response = await fetcher.get('/dashboardAdmin/getMyReports');
+    return response.data.content;
+  } catch (error) {
+    throw error.response?.data?.message ?? error;
+  }
+};
+
 // Thêm vào cùng file API báo cáo (chỗ có getAllDashboardAdmin)
 export const getReportTree = async () => {
   try {

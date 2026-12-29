@@ -12,6 +12,9 @@ import { usePathname } from 'src/routes/hooks';
 import { ThemeProvider } from 'src/theme/theme-provider';
 
 import { socket } from './utils/socket';
+import { showAlert } from './components/alert';
+import { useAuth } from './context/authContext';
+import { themThongBao } from './utils/thong-bao';
 
 // ----------------------------------------------------------------------
 
@@ -21,12 +24,36 @@ type AppProps = {
 
 export default function App({ children }: AppProps) {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.data?.userId;
 
   useScrollToTop();
 
   useEffect(() => {
     const handleNotify = async (data: any) => {
-      console.log('Socket notify:', data);
+
+      // Hiện hộp thông báo ở góc màn hình
+      if (data.type === 'NEW_APPROVAL') {
+        showAlert({ type: 'info', message: `Phiếu ${data.maPhieu} đang chờ bạn duyệt` });
+      }
+
+      if (data.type === 'APPROVED') {
+        showAlert({ type: 'success', message: `Phiếu ${data.maPhieu} đã được duyệt` });
+      }
+
+      if (data.type === 'REJECT') {
+        showAlert({ type: 'warning', message: `Phiếu ${data.maPhieu} bị trả lại` });
+      }
+
+      // Lưu vào chuông. Phiếu chờ duyệt thì chuông tự lấy từ API
+      if (userId && (data.type === 'APPROVED' || data.type === 'REJECT')) {
+        themThongBao(userId, {
+          type: data.type,
+          phieuId: data.phieuId,
+          maPhieu: data.maPhieu,
+          lyDo: data.lyDoTraLai,
+        });
+      }
 
       switch (data.type) {
         case 'REJECT':
@@ -47,7 +74,7 @@ export default function App({ children }: AppProps) {
     return () => {
       socket.off('notify', handleNotify);
     };
-  }, [queryClient]);
+  }, [queryClient, userId]);
 
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={vi}>

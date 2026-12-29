@@ -38,7 +38,6 @@ const editSchema = object({
 });
 
 export function EditBp({ handleClose, rowSelect }: EditBpProps) {
-  console.log(rowSelect);
 
   const queryClient = useQueryClient();
 

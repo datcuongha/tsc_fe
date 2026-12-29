@@ -6,7 +6,7 @@ import { format } from 'date-fns';
 import { array, object, string } from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useForm, Controller } from 'react-hook-form';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import {
@@ -16,25 +16,25 @@ import {
   TextField,
   Typography,
   DialogTitle,
-  Autocomplete,
   DialogContent,
   DialogActions,
 } from '@mui/material';
 
-import { useBoPhan, useDmHoSoDinhKem } from 'src/routes/hooks/getDsApi';
+import { useMaPhi, useBoPhan, useDmLoaiVb } from 'src/routes/hooks/getDsApi';
 
 import { createSoHoa, importXmlSoHoa } from 'src/apis/soHoa';
-import { getAllDmmp, getAllDmLoaiVB } from 'src/apis/danhMuc';
 
+import { showAlert } from 'src/components/alert';
 import { useModal, ModalManager } from 'src/components/modal';
 import { FormField, SelectWithAdd } from 'src/components/form';
-import { showAlert, capitalizeFirstLetterFirst } from 'src/components/alert';
 
 import { CreateBoPhan } from 'src/sections/boPhan/createBp';
 
+import { vietHoaDau } from '../utils';
 import { ImportXmlSoHoa } from '../importXml';
+import { HoSoDinhKemSelect } from '../hoSoDinhKem/HoSoDinhKemSelect';
 
-import type { HoSoDinhKem, CreateSoHoaProps, CreataSoHoaPayload } from './type';
+import type { CreateSoHoaProps, CreataSoHoaPayload } from './type';
 
 // ----------------------------------------------------------------------
 
@@ -60,7 +60,11 @@ const createSchema = object({
     then: (schema) => schema.required('Vui lòng chọn mã phí'),
     otherwise: (schema) => schema.notRequired(),
   }),
-  hinhThucThanhToan: string(),
+  hinhThucThanhToan: string().when('loaiVb', {
+    is: (value: string) => Number(value) === 3,
+    then: (schema) => schema.required('Vui lòng chọn hình thức thanh toán'),
+    otherwise: (schema) => schema.notRequired(),
+  }),
 });
 
 // Ghi đè hoSoDinhKem thành string[] để TypeScript không suy ra never[]
@@ -69,7 +73,7 @@ type CreateSoHoaForm = Omit<InferType<typeof createSchema>, 'hoSoDinhKem'> & {
 };
 
 // parent có giá trị => đang "Thêm" văn bản con; không có => "Tạo" văn bản gốc
-export function CreateSoHoa({ handleClose, parent }: CreateSoHoaProps) {
+export function CreateSoHoa({ handleClose, onCreated, parent }: CreateSoHoaProps) {
   const queryClient = useQueryClient();
   const { open, closeModal, openModal } = useModal();
 
@@ -106,22 +110,9 @@ export function CreateSoHoa({ handleClose, parent }: CreateSoHoaProps) {
 
   const { data: dataBp = [] } = useBoPhan();
 
-  const { data: dataDinhKem = [], isLoading: isLoadingDinhKem } = useDmHoSoDinhKem();
+  const { data: dataDmLoaiVb = [] } = useDmLoaiVb();
 
-  const { data: dataDmLoaiVb = [] } = useQuery({
-    queryKey: ['dataDmLoaiVb'],
-    queryFn: getAllDmLoaiVB,
-  });
-
-  const { data: dataMaPhi = [] } = useQuery({
-    queryKey: ['dataMaPhi'],
-    queryFn: getAllDmmp,
-  });
-
-  // Dữ liệu có dạng { id, name, status } nên đổi sang { id, name }
-  const dinhKemOptions: { id: string; name: string }[] = (dataDinhKem as unknown as HoSoDinhKem[])
-    .filter((item) => item.status)
-    .map((item) => ({ id: String(item.id), name: item.name }));
+  const { data: dataMaPhi = [] } = useMaPhi();
 
   const selectedDinhKem = watch('hoSoDinhKem');
 
@@ -129,7 +120,7 @@ export function CreateSoHoa({ handleClose, parent }: CreateSoHoaProps) {
     mutationFn: async (value: CreataSoHoaPayload) => {
       const created = await createSoHoa({
         ...value,
-        noiDung: capitalizeFirstLetterFirst(value.noiDung),
+        noiDung: vietHoaDau(value.noiDung),
       });
 
       // Không có XML thì xong
@@ -144,13 +135,7 @@ export function CreateSoHoa({ handleClose, parent }: CreateSoHoaProps) {
           ptThanhToan: value.hinhThucThanhToan,
         });
       } catch (e) {
-        return {
-          tong: xmlFiles.length,
-          thanhCong: 0,
-          trung: 0,
-          loi: xmlFiles.length,
-          loiChung: String(e),
-        };
+        return { tong: xmlFiles.length, thanhCong: 0, trung: 0, loi: xmlFiles.length, loiChung: String(e) };
       }
     },
     onError: (error) => {
@@ -168,6 +153,7 @@ export function CreateSoHoa({ handleClose, parent }: CreateSoHoaProps) {
           }`,
         });
       }
+      onCreated?.();
       handleClose();
       queryClient.invalidateQueries({
         queryKey: ['dataSoHoa'],
@@ -212,6 +198,8 @@ export function CreateSoHoa({ handleClose, parent }: CreateSoHoaProps) {
             value={watch('loaiVb')}
             onChange={(val) => {
               setValue('loaiVb', val, { shouldValidate: true });
+              // Mỗi loại văn bản có danh sách hồ sơ riêng nên bỏ các hồ sơ đã chọn của loại cũ
+              setValue('hoSoDinhKem', [], { shouldValidate: true });
               if (Number(val) !== 3) {
                 setValue('maPhi', '');
                 setValue('hinhThucThanhToan', '');
@@ -223,33 +211,14 @@ export function CreateSoHoa({ handleClose, parent }: CreateSoHoaProps) {
             showAddButton={false}
           />
 
-          <FormField label="Hồ sơ đính kèm">
-            <Autocomplete
-              multiple
-              fullWidth
-              options={dinhKemOptions}
-              loading={isLoadingDinhKem}
-              getOptionLabel={(option) => option.name}
-              isOptionEqualToValue={(option, value) => option.id === value.id}
-              value={dinhKemOptions.filter((item) => selectedDinhKem.includes(item.id))}
-              onChange={(_, options) => {
-                setValue(
-                  'hoSoDinhKem',
-                  options.map((o) => o.id),
-                  { shouldValidate: true, shouldTouch: true }
-                );
-              }}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  variant="standard"
-                  placeholder="Chọn hồ sơ đính kèm"
-                  error={!!errors.hoSoDinhKem}
-                  helperText={errors.hoSoDinhKem?.message as string}
-                />
-              )}
-            />
-          </FormField>
+          <HoSoDinhKemSelect
+            loaiVbId={watch('loaiVb')}
+            value={selectedDinhKem}
+            onChange={(ids) =>
+              setValue('hoSoDinhKem', ids, { shouldValidate: true, shouldTouch: true })
+            }
+            error={errors.hoSoDinhKem?.message as string | undefined}
+          />
 
           {!isPhieuDeXuat && (
             <FormField label="Số văn bản">
@@ -298,6 +267,7 @@ export function CreateSoHoa({ handleClose, parent }: CreateSoHoaProps) {
                   })
                 }
                 onOpen={() => openModal('hinhThucThanhToan')}
+                error={errors.hinhThucThanhToan?.message}
                 showAddButton={false}
               />
 

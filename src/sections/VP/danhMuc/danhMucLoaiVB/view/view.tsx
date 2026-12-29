@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 
-import { getAllDmLoaiVB } from 'src/apis/danhMuc';
+import { useDmLoaiVb } from 'src/routes/hooks/getDsApi';
+
 import { DashboardContent } from 'src/layouts/dashboard';
 
 import { useTable } from 'src/components/use-table';
@@ -17,11 +17,7 @@ export function DmLoaiVB() {
   const table = useTable();
   const [filterName, setFilterName] = useState('');
 
-  const { data: dataLoaiVB = [] } = useQuery({
-    queryKey: ['dataLoaiVB'],
-    queryFn: getAllDmLoaiVB,
-  });
-console.log(dataLoaiVB);
+  const { data: dataLoaiVB = [] } = useDmLoaiVb();
 
   const dataFiltered: DmLoaiVBProps[] = applyFilter({
     inputData: dataLoaiVB,

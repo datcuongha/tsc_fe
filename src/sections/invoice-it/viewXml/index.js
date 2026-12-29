@@ -1,2 +1,2 @@
-export * from './viewXml'
 export * from './type'
+export * from './viewXml'

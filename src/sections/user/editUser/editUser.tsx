@@ -73,7 +73,6 @@ const getErrorMessage = (error: unknown): string => {
 
 export function EditUser({ handleClose, rowSelect, onPhanQuyen }: EditUserProps) {
   const queryClient = useQueryClient();
-  console.log(rowSelect);
 
   const { data: dataRole, isLoading: isLoadingRole } = useRole();
 

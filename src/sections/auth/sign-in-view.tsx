@@ -55,7 +55,6 @@ export function SignInView() {
       const from = location.state?.from?.pathname || '/';
 
       navigate(from, { replace: true });
-      // router.push('/');
     },
     onError: (error: any) => {
       showAlert({

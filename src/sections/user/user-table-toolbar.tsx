@@ -13,7 +13,7 @@ type UserTableToolbarProps = {
   numSelected: number;
   filterName: string;
   onFilterName: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  delUser: () => void;
+  delUser?: () => void;
 };
 
 export function UserTableToolbar({ numSelected, filterName, onFilterName,delUser }: UserTableToolbarProps) {
@@ -49,7 +49,7 @@ export function UserTableToolbar({ numSelected, filterName, onFilterName,delUser
         />
       )}
 
-      {numSelected > 0 ? (
+      {numSelected > 0 && delUser ? (
         <Tooltip title="Delete">
           <IconButton onClick={delUser} sx={{ color: 'error.main' }}>
             <Iconify icon="solar:trash-bin-trash-bold" />

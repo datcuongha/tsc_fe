@@ -1,19 +1,16 @@
-import { useLocation } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'react-router-dom';
+
+import { clean } from 'src/routes/reportGate';
+import { useMyReports } from 'src/routes/hooks/getDsApi';
 
 import { DashboardContent } from 'src/layouts/dashboard';
-import { getAllDashboardAdmin } from 'src/apis/dashboardAdmin';
 
 export function ReportView() {
-  const location = useLocation();
+  const { report } = useParams();
 
-  const { data = [] } = useQuery({
-    queryKey: ['dashboardAdmin'],
-    queryFn: getAllDashboardAdmin,
-    enabled: !!location.pathname,
-  });
+  const { data = [] } = useMyReports();
 
-  const currentReport = data.find((item: any) => `/${item.location}` === location.pathname);
+  const currentReport = data.find((item) => clean(item.location) === clean(report));
 
   return (
     <DashboardContent

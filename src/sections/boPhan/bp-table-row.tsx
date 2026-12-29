@@ -8,8 +8,6 @@ import TableCell from '@mui/material/TableCell';
 import IconButton from '@mui/material/IconButton';
 import HighlightOffIcon from '@mui/icons-material/HighlightOff';
 import MenuItem, { menuItemClasses } from '@mui/material/MenuItem';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 
 import { Iconify } from 'src/components/iconify';
 // ----------------------------------------------------------------------
@@ -27,7 +25,7 @@ type BpTableRowProps = {
   row: BpProps;
   selected: boolean;
   onSelectRow: () => void;
-  onEdit: () => void;
+  onEdit?: () => void;
 };
 
 export function BpTableRow({ row, selected, onSelectRow, onEdit }: BpTableRowProps) {
@@ -98,15 +96,17 @@ export function BpTableRow({ row, selected, onSelectRow, onEdit }: BpTableRowPro
             },
           }}
         >
-          <MenuItem
-            onClick={() => {
-              handleClosePopover();
-              onEdit();
-            }}
-          >
-            <Iconify icon="solar:pen-bold" />
-            Cập nhật
-          </MenuItem>
+          {onEdit && (
+            <MenuItem
+              onClick={() => {
+                handleClosePopover();
+                onEdit();
+              }}
+            >
+              <Iconify icon="solar:pen-bold" />
+              Cập nhật
+            </MenuItem>
+          )}
 
           <MenuItem>
             <Iconify icon="custom:admin-role-permission" />

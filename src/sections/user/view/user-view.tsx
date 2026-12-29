@@ -11,6 +11,7 @@ import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 
 import { useUsers } from 'src/routes/hooks/getDsApi';
+import { hasPermission } from 'src/routes/authGuard';
 
 import { removeUser } from 'src/apis/user';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -239,8 +240,8 @@ export function UserView() {
           title="Quản lý người dùng"
           action={
             <ButtonGroup
-              handleOpen={() => openModal('createUser')}
-              handleImport={() => openModal('importUser')}
+              handleOpen={hasPermission('USER_CREATE') ? () => openModal('createUser') : undefined}
+              handleImport={hasPermission('USER_IMPORT') ? () => openModal('importUser') : undefined}
               handleExport={() =>
                 handleExportData({
                   data: dataFiltered,
@@ -260,7 +261,7 @@ export function UserView() {
                 setFilterName(e.target.value);
                 table.onResetPage();
               }}
-              delUser={handleRemove}
+              delUser={hasPermission('USER_DELETE') ? handleRemove : undefined}
             />
           }
           head={
@@ -299,9 +300,9 @@ export function UserView() {
                   indent={indent}
                   selected={table.selected.includes(String(row.userId))}
                   onSelectRow={() => table.onSelectRow(String(row.userId))}
-                  onEditUser={() => openModal('editUser', row)}
-                  onChangPass={() => openModal('changePassUser', row)}
-                  phanQuyenUser={()=>openModal('phanQuyenUser',row)}
+                  onEditUser={hasPermission('USER_EDIT') ? () => openModal('editUser', row) : undefined}
+                  onChangPass={hasPermission('USER_EDIT') ? () => openModal('changePassUser', row) : undefined}
+                  phanQuyenUser={hasPermission('PHAN_QUYEN_EDIT') ? () => openModal('phanQuyenUser', row) : undefined}
                 />
               )}
             />
@@ -321,7 +322,7 @@ export function UserView() {
             <EditUser
               rowSelect={data}
               handleClose={closeModal}
-              onPhanQuyen={(row) => openModal('phanQuyenUser', row)}
+              onPhanQuyen={hasPermission('PHAN_QUYEN_EDIT') ? (row) => openModal('phanQuyenUser', row) : undefined}
             />
           )}
 

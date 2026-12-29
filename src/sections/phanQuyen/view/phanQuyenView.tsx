@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 
-import { getAllPq } from 'src/apis/phanQuyen';
+import { hasPermission } from 'src/routes/authGuard';
+import { usePhanQuyen } from 'src/routes/hooks/getDsApi';
+
 import { DashboardContent } from 'src/layouts/dashboard';
 
 import { ButtonGroup } from 'src/components/button';
@@ -23,10 +24,7 @@ export function PhanQuyenView() {
   const [filterName, setFilterName] = useState('');
   const { open, closeModal, openModal } = useModal();
 
-  const { data: dataPhanQuyen = [], isLoading } = useQuery<PhanQuyenProps[]>({
-    queryKey: ['dataPhanQuyen'],
-    queryFn: getAllPq,
-  });
+  const { data: dataPhanQuyen = [], isLoading } = usePhanQuyen<PhanQuyenProps>();
 
   const dataFiltered: PhanQuyenProps[] = applyFilter({
     inputData: dataPhanQuyen,
@@ -39,7 +37,7 @@ export function PhanQuyenView() {
       <DashboardContent>
         <PageHeader
           title="Quản lý phân quyền"
-          action={<ButtonGroup handleOpen={() => openModal('create')} />}
+          action={<ButtonGroup handleOpen={hasPermission('PHAN_QUYEN_CREATE') ? () => openModal('create') : undefined} />}
         />
         <PrimaryTemp
           toolbar={

@@ -1,4 +1,3 @@
-
 import TableRow from '@mui/material/TableRow';
 import Checkbox from '@mui/material/Checkbox';
 import TableCell from '@mui/material/TableCell';
@@ -24,26 +23,13 @@ type DmnccTableRowProps = {
   row: DmnccProps;
   selected: boolean;
   onSelectRow: () => void;
-  // onEditUser: () => void;
-  // onChangPass: () => void;
 };
 
 export function DmnccTableRow({
   row,
   selected,
   onSelectRow,
-  // onEditUser,
-  // onChangPass,
 }: DmnccTableRowProps) {
-  // const [openPopover, setOpenPopover] = useState<HTMLButtonElement | null>(null);
-
-  // const handleOpenPopover = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
-  //   setOpenPopover(event.currentTarget);
-  // }, []);
-
-  // const handleClosePopover = useCallback(() => {
-  //   setOpenPopover(null);
-  // }, []);
 
   return (
     <>

@@ -6,6 +6,6 @@ export type EditChangePassProps = {
 export type EditChangePassForm = {
   userId?: string;
   pass: string;
+  passCu?: string;
 };
 
-// export type EditChangePassPayload = Omit<EditChangePassForm, 'confirmPass'>;

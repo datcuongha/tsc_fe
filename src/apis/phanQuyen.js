@@ -40,3 +40,25 @@ export const luuQuyenUser = async (payload) => {
     throw error.response.data?.message;
   }
 };
+
+// ----- LẤY PHẠM VI XEM (khối / bộ phận / thư ký của ai) + DANH MỤC ĐỂ CHỌN ----- //
+// Trả về { khoi: string[], boPhan: number[], thuKyCuaId, danhMuc: { khoi, boPhan, nguoiDung } }
+export const getPhamViXem = async (userId) => {
+  try {
+    const response = await fetcher(`/phanquyen/getPhamViXem/${userId}`);
+    return response.data.content;
+  } catch (error) {
+    throw error.response?.data?.message ?? error.message;
+  }
+};
+
+// ----- LƯU PHẠM VI XEM ----- //
+// payload: { userId, khoi: string[], boPhan: number[], thuKyCuaId: number | null }
+export const luuPhamViXem = async (payload) => {
+  try {
+    const response = await fetcher.post('/phanquyen/luuPhamViXem', payload);
+    return response.data; // { message }
+  } catch (error) {
+    throw error.response?.data?.message ?? error.message;
+  }
+};

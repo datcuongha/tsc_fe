@@ -1,7 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
-// import { useParams, useNavigate } from 'react-router-dom';
 import React, { useRef, useState, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import {
   Box,
@@ -21,7 +20,9 @@ import {
   CircularProgress,
 } from '@mui/material';
 
-import { editSLGD, duyetPhieu, tuChoiPhieu, getPhieuById } from 'src/apis/datHang';
+import { usePhieuDuyet } from 'src/routes/hooks/getDsApi';
+
+import { editSLGD, duyetPhieu, tuChoiPhieu } from 'src/apis/datHang';
 
 import { showAlert } from 'src/components/alert';
 
@@ -50,15 +51,7 @@ export function DuyetPhieuView() {
     data: responseDuyet,
     error,
     isLoading,
-  } = useQuery({
-    queryKey: ['phieuDuyet', id],
-
-    queryFn: () => getPhieuById(id),
-
-    enabled: !!id,
-
-    retry: false,
-  });
+  } = usePhieuDuyet(id);
 
   // =====================================================
   // RESPONSE BE

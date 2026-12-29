@@ -22,8 +22,6 @@ export const importXML = async (payload) => {
 
 // ----- TẠO HÓA ĐƠN ----- //
 export const createInv = async (payload) => {
-  console.log(payload);
-
   try {
     const response = await fetcher.post("/invoice-it/createInv", payload);
     return response.data.content;
@@ -56,7 +54,16 @@ export const delInv = async (id) => {
     throw error.response.data?.message
   }
 }
-  // ----- UP FILE SCAN ----- //
+// ----- XEM FILE SCAN (trả về Blob PDF) ----- //
+export const xemFileScan = async (id) => {
+  const response = await fetcher.get('/invoice-it/viewScan', {
+    params: { id },
+    responseType: 'blob',
+  });
+  return response.data;
+};
+
+// ----- UP FILE SCAN ----- //
 export const upFile = async (id, file) => {
   try {
     const formData = new FormData();

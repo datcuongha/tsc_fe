@@ -1,4 +1,4 @@
-import { SweetAlertIcon } from "sweetalert2";
+import type { SweetAlertIcon } from "sweetalert2";
 
 export type swalTypeProps={
     message:string,

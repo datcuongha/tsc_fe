@@ -16,6 +16,14 @@ export const visuallyHidden = {
 
 // ----------------------------------------------------------------------
 
+// Viết hoa chữ đầu, giữ nguyên phần còn lại (số hợp đồng, tên riêng... không bị đổi thành chữ thường)
+export const vietHoaDau = (v?: string) => {
+  const text = (v ?? '').trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+// ----------------------------------------------------------------------
+
 export function emptyRows(page: number, rowsPerPage: number, arrayLength: number) {
   return page ? Math.max(0, (1 + page) * rowsPerPage - arrayLength) : 0;
 }

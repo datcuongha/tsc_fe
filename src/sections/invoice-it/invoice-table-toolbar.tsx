@@ -6,7 +6,7 @@ type InvoiceTableToolbarProps = {
     numSelected: number;
     filterName: string;
     onFilterName: (event: React.ChangeEvent<HTMLInputElement>) => void;
-    delInv: () => void,
+    delInv?: () => void,
 }
 
 export function InvoiceTableToolbar({ numSelected, filterName, onFilterName, delInv }: InvoiceTableToolbarProps) {
@@ -44,7 +44,7 @@ export function InvoiceTableToolbar({ numSelected, filterName, onFilterName, del
                     sx={{ maxWidth: 320 }}
                 />
             )}
-            {numSelected > 0 ? (
+            {numSelected > 0 && delInv ? (
                 <Tooltip title="Delete">
                     <IconButton onClick={delInv} sx={{ color: 'error.main' }}>
                         <Iconify icon="solar:trash-bin-trash-bold" />

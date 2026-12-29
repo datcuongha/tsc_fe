@@ -1,5 +1,3 @@
-// import { useEffect, useRef, useState } from 'react';
-
 import { useRef, useState, useEffect } from 'react';
 
 import Grid from '@mui/material/Grid';
@@ -89,9 +87,6 @@ export const SelectWithAdd = ({
                 </ListSubheader>
 
                 {filtered.map((item) => (
-                  // <MenuItem key={item.id} value={String(item.id)}>
-                  //   {item.name}
-                  // </MenuItem>
                   <MenuItem key={item.id} value={String(item.id)}>
                     {'maPhi' in item && item.maPhi != null
                       ? `${item.maPhi} - ${item.name}`

@@ -18,7 +18,7 @@ import { EditUserInfo } from '../editUserInfo';
 
 export function ProfileView() {
   const { user } = useAuth();
-  const isLocalUser = user?.data?.authType === 'doamin';
+  const isLocalUser = user?.data?.authType === 'local';
   const { open, openModal, closeModal } = useModal();
 
   const { data: dataUser = {}, isLoading } = useQuery({

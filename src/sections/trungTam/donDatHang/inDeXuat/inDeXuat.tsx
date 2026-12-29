@@ -15,6 +15,8 @@ import {
   DialogActions,
 } from '@mui/material';
 
+import { hasPermission } from 'src/routes/authGuard';
+
 import { guiDuyet, editDonDeXuat } from 'src/apis/datHang';
 
 import { showAlert } from 'src/components/alert';
@@ -262,20 +264,22 @@ export function InDeXuat({ data, handleClose, userButton }: InDeXuatProps) {
         <DialogActions className="no-print">
           <Button onClick={handleClose}>Đóng</Button>
 
-          <Button
-            color={editMode ? 'success' : 'warning'}
-            disabled={isChoDuyet || daDuyet}
-            variant="contained"
-            onClick={() => {
-              if (editMode) {
-                handleUpdate();
-              } else {
-                setEditMode(true);
-              }
-            }}
-          >
-            {editMode ? 'Lưu' : 'Sửa thông tin'}
-          </Button>
+          {hasPermission('DAT_HANG_PIVOT') && (
+            <Button
+              color={editMode ? 'success' : 'warning'}
+              disabled={isChoDuyet || daDuyet}
+              variant="contained"
+              onClick={() => {
+                if (editMode) {
+                  handleUpdate();
+                } else {
+                  setEditMode(true);
+                }
+              }}
+            >
+              {editMode ? 'Lưu' : 'Sửa thông tin'}
+            </Button>
+          )}
 
           {daDuyet && (
             <Button variant="contained" color="info" onClick={handleExportExcel}>

@@ -20,7 +20,6 @@ export type EditSoHoaProps = {
       createDate: string;
       modifiedDate: string | null;
     };
-    // file: string;
     parentId: number | null;
   };
 };

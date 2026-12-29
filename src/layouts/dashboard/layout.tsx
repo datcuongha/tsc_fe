@@ -1,14 +1,12 @@
 import type { Breakpoint } from '@mui/material/styles';
 
 import { merge } from 'es-toolkit';
-import { useQuery } from '@tanstack/react-query';
 import { useBoolean } from 'minimal-shared/hooks';
 
 import Box from '@mui/material/Box';
 import { useTheme } from '@mui/material/styles';
 
-import { useAuth } from 'src/context/authContext';
-import { getAllDashboardAdmin } from 'src/apis/dashboardAdmin';
+import { useMyReports } from 'src/routes/hooks/getDsApi';
 
 import { NavMobile, NavContent } from './nav';
 import { layoutClasses } from '../core/classes';
@@ -20,6 +18,7 @@ import { MenuButton } from '../components/menu-button';
 import { HeaderSection } from '../core/header-section';
 import { LayoutSection } from '../core/layout-section';
 import { AccountPopover } from '../components/account-popover';
+import { ThongBaoPopover } from '../components/thong-bao-popover';
 
 import type { MainSectionProps } from '../core/main-section';
 import type { HeaderSectionProps } from '../core/header-section';
@@ -45,16 +44,12 @@ export function DashboardLayout({
   layoutQuery = 'lg',
 }: DashboardLayoutProps) {
   const theme = useTheme();
-  // const { user } = useAuth();
   const { value: open, onFalse: onClose, onTrue: onOpen } = useBoolean();
 
-  const { data: dataDashboardAdmin = [] } = useQuery<any[]>({
-    queryKey: ['dataDashboardAdmin'],
-    queryFn: getAllDashboardAdmin,
-  });
+  const { data: myReports = [] } = useMyReports();
 
-  const navData = getNavData(dataDashboardAdmin);
-  const filteredNav = getNavData(dataDashboardAdmin);
+  const navData = getNavData(myReports);
+  const filteredNav = getNavData(myReports);
   const renderHeader = () => {
     const headerSlotProps: HeaderSectionProps['slotProps'] = {
       container: {
@@ -93,6 +88,7 @@ export function DashboardLayout({
 
       rightArea: (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <ThongBaoPopover />
           <AccountPopover data={_account} />
         </Box>
       ),
@@ -134,9 +130,6 @@ export function DashboardLayout({
       /** **************************************
        * @Sidebar
        *************************************** */
-      // sidebarSection={
-      //   <NavDesktop data={navData} layoutQuery={layoutQuery}  />
-      // }
       /** **************************************
        * @Footer
        *************************************** */

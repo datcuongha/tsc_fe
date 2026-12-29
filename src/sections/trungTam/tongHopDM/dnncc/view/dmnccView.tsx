@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { hasPermission } from 'src/routes/authGuard';
+
 import { DashboardContent } from 'src/layouts/dashboard';
 import { getAllDmncc, importDmncc } from 'src/apis/danhMuc';
 
@@ -76,7 +78,7 @@ export function Dmncc() {
           title="Danh mục nhà cung cấp"
           action={
             <ButtonGroup
-              handleImport={handleImport}
+              handleImport={hasPermission('DMNCC_IMPORT') ? handleImport : undefined}
               handleExport={() =>
                 handleExportData({
                   data: dataFiltered,

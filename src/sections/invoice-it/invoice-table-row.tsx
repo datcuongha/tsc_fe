@@ -50,7 +50,7 @@ type InvoiceTableRowProps = {
     row: InvoiceProps,
     selected: boolean,
     onSelectRow: () => void,
-    onEditRow: () => void,
+    onEditRow?: () => void,
     onViewRow: () => void,
 }
 
@@ -134,13 +134,15 @@ export function InvoiceTableRow({ row, selected, onSelectRow, onEditRow, onViewR
                         },
                     }}
                 >
-                    <MenuItem onClick={() => {
-                        handleClosePopover();
-                        onEditRow()
-                    }}>
-                        <Iconify icon="solar:pen-bold" />
-                        Edit
-                    </MenuItem>
+                    {onEditRow && (
+                      <MenuItem onClick={() => {
+                          handleClosePopover();
+                          onEditRow()
+                      }}>
+                          <Iconify icon="solar:pen-bold" />
+                          Edit
+                      </MenuItem>
+                    )}
 
                     <MenuItem onClick={handleClosePopover}>
                         <Iconify icon="solar:print-bold" />

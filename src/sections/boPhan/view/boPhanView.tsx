@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { hasPermission } from 'src/routes/authGuard';
+
 import { getAllBp, importBp } from 'src/apis/boPhan';
 import { DashboardContent } from 'src/layouts/dashboard';
 
@@ -30,7 +32,6 @@ export function BoPhanView() {
     queryKey: ['dataBp'],
     queryFn: getAllBp,
   });
-  console.log(dataBp);
 
   const dataFiltered: BpProps[] = applyFilter({
     inputData: dataBp,
@@ -84,8 +85,8 @@ export function BoPhanView() {
         title="Quản lý bộ phận"
         action={
           <ButtonGroup
-            handleImport={handleImport}
-            handleOpen={() => openModal('createBp')}
+            handleImport={hasPermission('BO_PHAN_IMPORT') ? handleImport : undefined}
+            handleOpen={hasPermission('BO_PHAN_CREATE') ? () => openModal('createBp') : undefined}
             handleExport={() =>
               handleExportData({
                 data: dataFiltered,
@@ -139,7 +140,7 @@ export function BoPhanView() {
               row={row}
               selected={table.selected.includes(row.id)}
               onSelectRow={() => table.onSelectRow(row.id)}
-              onEdit={() => openModal('editBp', row)}
+              onEdit={hasPermission('BO_PHAN_EDIT') ? () => openModal('editBp', row) : undefined}
             />
           ))}
 

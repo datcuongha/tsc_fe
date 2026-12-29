@@ -25,7 +25,7 @@ type DashboardTableRowProps = {
   row: DashboardProps;
   selected: boolean;
   onSelectRow: () => void;
-  onEditRow: () => void;
+  onEditRow?: () => void;
   // onViewRow: () => void,
 };
 
@@ -65,9 +65,11 @@ export function DashboardTableRow({
         </TableCell>
 
         <TableCell align="right">
-          <IconButton onClick={handleOpenPopover}>
-            <Iconify icon="eva:more-vertical-fill" />
-          </IconButton>
+          {onEditRow && (
+            <IconButton onClick={handleOpenPopover}>
+              <Iconify icon="eva:more-vertical-fill" />
+            </IconButton>
+          )}
         </TableCell>
       </TableRow>
 
@@ -95,15 +97,17 @@ export function DashboardTableRow({
             },
           }}
         >
-          <MenuItem
-            onClick={() => {
-              handleClosePopover();
-              onEditRow();
-            }}
-          >
-            <Iconify icon="solar:pen-bold" />
-            Edit
-          </MenuItem>
+          {onEditRow && (
+            <MenuItem
+              onClick={() => {
+                handleClosePopover();
+                onEditRow();
+              }}
+            >
+              <Iconify icon="solar:pen-bold" />
+              Edit
+            </MenuItem>
+          )}
 
           {/* <MenuItem onClick={handleClosePopover}>
             <Iconify icon="solar:print-bold" />

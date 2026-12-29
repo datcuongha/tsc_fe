@@ -69,10 +69,13 @@ export function EditLink({ handleClose, rowSelect }: EditLinkProps) {
       queryClient.invalidateQueries({
         queryKey: ['dataDashboardAdmin'],
       });
+      // Cập nhật luôn menu báo cáo
+      queryClient.invalidateQueries({
+        queryKey: ['myReports'],
+      });
     },
   });
 
-  console.log();
   
 
   const handleFormSubmit: SubmitHandler<EditLinkForm> = (data) => {

@@ -1,9 +1,12 @@
 import Swal from 'sweetalert2';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { Button, DialogTitle, DialogActions, DialogContent } from '@mui/material';
 
-import { upFile } from 'src/apis/it';
+import { hasPermission } from 'src/routes/authGuard';
+
+import { upFile, xemFileScan } from 'src/apis/it';
 
 import { showAlert } from 'src/components/alert';
 
@@ -14,10 +17,25 @@ export function ViewXml({ handleClose, rowSelect }: ViewXmlProps) {
   const id = rowSelect?.id;
   const fileName = rowSelect?.file ?? '';
 
+  const { data: scan, isError } = useQuery<Blob>({
+    queryKey: ['fileScan', id, fileName],
+    queryFn: () => xemFileScan(id),
+    enabled: !!id && !!fileName,
+    retry: false,
+  });
+
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    if (!scan) return undefined;
+    const link = URL.createObjectURL(scan);
+    setUrl(link);
+    return () => URL.revokeObjectURL(link);
+  }, [scan]);
+
   const { mutate } = useMutation({
     mutationFn: (value: ViewXmlForm) => upFile(value.id, value.file),
-    onError: () => {
-      showAlert({ type: 'error', message: 'Quá trình upload file bị lỗi' });
+    onError: (error) => {
+      showAlert({ type: 'error', message: String(error) });
     },
     onSuccess: () => {
       showAlert({ type: 'success', message: 'Đã upload file thành công' });
@@ -35,7 +53,7 @@ export function ViewXml({ handleClose, rowSelect }: ViewXmlProps) {
     }
 
     // Nếu đã có file cũ -> hỏi có ghi đè không
-    if (file) {
+    if (fileName) {
       Swal.fire({
         title: 'Bạn có muốn ghi đè file cũ?',
         text: `File hiện tại: ${fileName}`,
@@ -66,9 +84,12 @@ export function ViewXml({ handleClose, rowSelect }: ViewXmlProps) {
       </DialogTitle>
 
       <DialogContent>
-        {rowSelect?.file ? (
+        {fileName && isError ? (
+          <h4>Không mở được file scan, vui lòng upload lại</h4>
+        ) : fileName ? (
           <iframe
-            src={`http://10.1.49.30:8168/uploads/invoice-scan/${encodeURIComponent(fileName)}`}
+            title="File scan hoá đơn"
+            src={url || undefined}
             width="100%"
             height="600px"
             style={{ border: 'none' }}
@@ -82,10 +103,12 @@ export function ViewXml({ handleClose, rowSelect }: ViewXmlProps) {
 
       <DialogActions>
         <Button onClick={handleClose}>Hủy</Button>
-        <Button variant="contained" component="label">
-          Upload File Scan
-          <input type="file" hidden accept=".pdf" onChange={handleUploadFile} />
-        </Button>
+        {hasPermission('INVOICE_EDIT') && (
+          <Button variant="contained" component="label">
+            Upload File Scan
+            <input type="file" hidden accept=".pdf" onChange={handleUploadFile} />
+          </Button>
+        )}
       </DialogActions>
     </>
   );

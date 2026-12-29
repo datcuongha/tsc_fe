@@ -30,16 +30,6 @@ export const processTotal = async (payload) => {
 };
 
 // ----- LẤY TẤT CẢ ĐƠN ĐẶT HÀNG ----- //
-// export const getAllDatHang = async (params) => {
-//   try {
-//     const response = await fetcher.get('/dat-hang/getAllDonDatHang', {
-//       params,
-//     });
-//     return response.data;
-//   } catch (error) {
-//     throw error.response.data?.message;
-//   }
-// };
 
 export const getAllDatHang = async (params) => {
   try {

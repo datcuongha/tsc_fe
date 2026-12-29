@@ -3,31 +3,23 @@ export type InPhieuDeXuat = {
   rowSelect: InPhieuDeXuatData;
 };
 
-export type BoPhanData = {
-  id: string;
-  maBp: string;
-  name: string;
-};
-
-export type DmLoaiVbData = {
-  id: string;
-  maLoaiVb: string;
-  name: string;
-};
-
-export type MaPhiData = {
-  id: string;
-  maPhi: number;
-  name: string;
-  noiDung: string;
-};
-
+// Dòng phiếu đề xuất từ getAllSoHoa (chỉ khai báo các trường dùng để in)
 export type InPhieuDeXuatData = {
-  id: string;
-  soVb: string;
-  noiDung: string;
-  ngayVb: string;
-  boPhan: BoPhanData[];
-  dmLoaiVb: DmLoaiVbData[];
-  maPhi: MaPhiData[];
+  id: number;
+  noiDung?: string | null;
+  ngayVb?: string | null;
+  dmMaPhi?: { id: number; maPhi?: number | null; name?: string | null } | null;
+  /** Người tạo phiếu */
+  users?: {
+    userId: number;
+    userName?: string | null;
+    fullName?: string | null;
+    chucVu?: string | null;
+  } | null;
+  boPhan?: { id: number; name?: string | null } | null;
+};
+
+export type GiamDocKhoi = {
+  tenKhoi: string | null;
+  giamDoc: { fullName?: string | null; chucVu?: string | null } | null;
 };

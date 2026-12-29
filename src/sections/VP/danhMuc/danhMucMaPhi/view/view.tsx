@@ -1,8 +1,11 @@
 import { useRef, useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { useMaPhi } from 'src/routes/hooks/getDsApi';
+import { hasPermission } from 'src/routes/authGuard';
+
+import { importDmmp } from 'src/apis/danhMuc';
 import { DashboardContent } from 'src/layouts/dashboard';
-import { getAllDmmp, importDmmp } from 'src/apis/danhMuc';
 
 import { showAlert } from 'src/components/alert';
 import { ButtonGroup } from 'src/components/button';
@@ -22,11 +25,8 @@ export function DmMaPhiView() {
 
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const { data: dataDmmp = [] } = useQuery({
-    queryKey: ['dataDmmp'],
-    queryFn: getAllDmmp,
-  });
-
+  const { data: dataDmmp = [] } = useMaPhi();
+  
   const dataFiltered: DmMaPhiProps[] = applyFilter({
     inputData: dataDmmp,
     comparator: getComparator(table.order, table.orderBy),
@@ -50,7 +50,7 @@ export function DmMaPhiView() {
         type: 'success',
         message: response?.message,
       });
-      queryClient.invalidateQueries({ queryKey: [dataDmmp] });
+      queryClient.invalidateQueries({ queryKey: ['dataMaPhi'] });
     },
     onError: (e) => {
       showAlert({
@@ -63,7 +63,7 @@ export function DmMaPhiView() {
   return (
     <>
       <DashboardContent>
-        <PageHeader title="Danh mục mã phí" action={<ButtonGroup handleImport={handleImport} />} />
+        <PageHeader title="Danh mục mã phí" action={<ButtonGroup handleImport={hasPermission('DMMP_IMPORT') ? handleImport : undefined} />} />
         <PrimaryTemp
           toolbar={
             <DmMaPhiTableToolbar

@@ -23,7 +23,7 @@ type RoleTableRowProps = {
   row: RoleProps;
   selected: boolean;
   onSelectRow: () => void;
-  edit: () => void;
+  edit?: () => void;
 };
 
 export function RoleTableRow({ row, selected, onSelectRow, edit }: RoleTableRowProps) {
@@ -56,9 +56,11 @@ export function RoleTableRow({ row, selected, onSelectRow, edit }: RoleTableRowP
         </TableCell>
 
         <TableCell align="right">
-          <IconButton onClick={handleOpenPopover}>
-            <Iconify icon="eva:more-vertical-fill" />
-          </IconButton>
+          {edit && (
+            <IconButton onClick={handleOpenPopover}>
+              <Iconify icon="eva:more-vertical-fill" />
+            </IconButton>
+          )}
         </TableCell>
       </TableRow>
 
@@ -85,15 +87,17 @@ export function RoleTableRow({ row, selected, onSelectRow, edit }: RoleTableRowP
             },
           }}
         >
-          <MenuItem
-            onClick={() => {
-              handleClosePopover();
-              edit();
-            }}
-          >
-            <Iconify icon="solar:pen-bold" />
-            Edit
-          </MenuItem>
+          {edit && (
+            <MenuItem
+              onClick={() => {
+                handleClosePopover();
+                edit();
+              }}
+            >
+              <Iconify icon="solar:pen-bold" />
+              Edit
+            </MenuItem>
+          )}
 
           {/* <MenuItem
             onClick={() => {

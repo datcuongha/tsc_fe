@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react';
 
+import { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
+
+import { forceLogout } from 'src/utils/force-logout';
+
+import { lamMoiToken } from 'src/apis/fetcher';
+
+import { LoadingBackdrop } from 'src/components/loading';
 
 type AuthGuardProps = {
   children: ReactNode;
@@ -59,6 +66,7 @@ const clearAuthStorage = () => {
   localStorage.removeItem('user');
 };
 
+// Token hết hạn vẫn đọc được: AuthGuard và fetcher sẽ tự làm mới, máy chủ mới là nơi chặn
 export const getCurrentUser = (): TokenUser | null => {
   const token = getAccessToken();
 
@@ -69,10 +77,6 @@ export const getCurrentUser = (): TokenUser | null => {
   const payload = decodeToken(token);
 
   if (!payload?.data?.userId) {
-    return null;
-  }
-
-  if (payload.exp && payload.exp * 1000 <= Date.now()) {
     return null;
   }
 
@@ -89,6 +93,17 @@ export function AuthGuard({ children, permissions = [], requireAll = true }: Aut
   const payload = token ? decodeToken(token) : null;
 
   const user = payload?.data;
+  const hetHan = !!user?.userId && !!payload?.exp && payload.exp * 1000 <= Date.now();
+
+  // Tăng lên để vẽ lại sau khi có token mới
+  const [, setLanLamMoi] = useState(0);
+
+  useEffect(() => {
+    if (!hetHan) return;
+    lamMoiToken()
+      .then(() => setLanLamMoi((n) => n + 1))
+      .catch(() => forceLogout('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại'));
+  }, [hetHan]);
 
   if (!token || !user?.userId) {
     clearAuthStorage();
@@ -96,10 +111,8 @@ export function AuthGuard({ children, permissions = [], requireAll = true }: Aut
     return <Navigate to="/sign-in" replace />;
   }
 
-  if (payload?.exp && payload.exp * 1000 <= Date.now()) {
-    clearAuthStorage();
-
-    return <Navigate to="/sign-in" replace />;
+  if (hetHan) {
+    return <LoadingBackdrop open message="Đang tải, vui lòng chờ..." />;
   }
 
   if (permissions.length === 0) {

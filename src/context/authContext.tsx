@@ -1,4 +1,5 @@
 import { jwtDecode } from 'jwt-decode';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useContext, createContext } from 'react';
 
 import { useRouter } from 'src/routes/hooks';
@@ -15,9 +16,31 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+// Kết nối socket và vào phòng của user để nhận thông báo
+let joinRoom: (() => void) | null = null;
+
+const connectSocket = (userId: number) => {
+  // Bỏ lượt join của user trước (nếu có)
+  if (joinRoom) socket.off('connect', joinRoom);
+
+  joinRoom = () => {
+    socket.emit('join', userId);
+  };
+
+  // Dùng on thay cho once: rớt mạng rồi nối lại thì phải join lại mới nhận được thông báo
+  socket.on('connect', joinRoom);
+
+  if (socket.connected) {
+    joinRoom();
+  } else {
+    socket.connect();
+  }
+};
+
 export const AuthProvider = ({ children }: any) => {
   const [user, setUser] = useState<any | null>(null);
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const [loading, setLoading] = useState(true);
 
@@ -33,19 +56,7 @@ export const AuthProvider = ({ children }: any) => {
       const decoded: any = jwtDecode(token);
       setUser(decoded);
 
-      const userId = decoded.data.userId;
-
-      socket.connect();
-
-      const join = () => {
-        socket.emit('join', userId);
-      };
-
-      if (socket.connected) {
-        join();
-      } else {
-        socket.once('connect', join);
-      }
+      connectSocket(decoded.data.userId);
     } catch {
       localStorage.removeItem('accessToken');
     }
@@ -56,13 +67,17 @@ export const AuthProvider = ({ children }: any) => {
   const saveToken = (token: string) => {
     localStorage.setItem('accessToken', token);
 
+    // Xoá dữ liệu đã cache của người đăng nhập trước (nếu có)
+    queryClient.removeQueries();
+
     const decoded: any = jwtDecode(token);
-    // console.log('Decoded JWT:', decoded);
     setUser(decoded);
+    connectSocket(decoded.data.userId);
   };
 
   const logout = () => {
     localStorage.removeItem('accessToken');
+    socket.disconnect();
     setUser(null);
     router.push('/sign-in');
   };

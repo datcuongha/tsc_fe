@@ -1,10 +1,7 @@
-// → src/sections/.../phanQuyenUser/EditUserPermission.tsx
-// Mở trong ModalManager giống EditRole:
-//   <ModalManager open handleClose={closeModal} maxWidth="xl">
-//     <EditUserPermission rowSelect={user} handleClose={closeModal} />
-//   </ModalManager>
+import type { PermissionItem } from 'src/sections/user/phanQuyenUser/PermissionTree';
+
 import { useMemo, useState, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import Tab from '@mui/material/Tab';
 import Box from '@mui/material/Box';
@@ -19,17 +16,16 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 
-import { useRole } from 'src/routes/hooks/getDsApi';
+import { useRole, usePhanQuyen, useQuyenUser, useVaiTroPhanQuyen } from 'src/routes/hooks/getDsApi';
 
-import { getVaiTroPhanQuyen } from 'src/apis/role';
-import { getAllPq, getQuyenUser, luuQuyenUser } from 'src/apis/phanQuyen';
+import { luuQuyenUser } from 'src/apis/phanQuyen';
 
 import { showAlert } from 'src/components/alert';
 import { LoadingBackdrop } from 'src/components/loading';
 
-import { normalizeCode, PermissionTree } from './PermissionTree';
+import { normalizeCode, PermissionTree } from 'src/sections/user/phanQuyenUser/PermissionTree';
 
-import type { PermissionItem } from './PermissionTree';
+import { PhamViXemTab } from './PhamViXemTab';
 
 // ----------------------------------------------------------------------
 
@@ -65,35 +61,19 @@ export function EditUserPermission({ rowSelect, handleClose }: Props) {
   const queryClient = useQueryClient();
   const userId = rowSelect.userId;
 
-  const [tab, setTab] = useState<'role' | 'other'>('role');
+  const [tab, setTab] = useState<'role' | 'other' | 'phamvi'>('role');
   const [vaiTroId, setVaiTroId] = useState<number | ''>('');
   const [overrides, setOverrides] = useState<Record<string, Loai>>({});
   const [keyword, setKeyword] = useState('');
 
   // ---------- Dữ liệu ----------
-  const { data: permissions = [], isLoading: loadingPq } = useQuery<PermissionItem[]>({
-    queryKey: ['dataPq'],
-    queryFn: getAllPq,
-  });
-
-  // const { data: roles = [] } = useQuery<RoleItem[]>({
-  //   queryKey: ['dataRole'],
-  //   queryFn: getAllRole,
-  // });
+  const { data: permissions = [], isLoading: loadingPq } = usePhanQuyen<PermissionItem>();
 
   const { data: roles = [] } = useRole();
 
-  const { data: quyenUser, isLoading: loadingUser } = useQuery<QuyenUserData>({
-    queryKey: ['quyenUser', userId],
-    queryFn: () => getQuyenUser(userId),
-    gcTime: 0, // luôn lấy mới khi mở lại màn hình
-  });
+  const { data: quyenUser, isLoading: loadingUser } = useQuyenUser<QuyenUserData>(userId);
 
-  const { data: roleDetail, isLoading: loadingRole } = useQuery<RoleDetail>({
-    queryKey: ['vaiTroPhanQuyen', vaiTroId],
-    queryFn: () => getVaiTroPhanQuyen(Number(vaiTroId)),
-    enabled: Boolean(vaiTroId),
-  });
+  const { data: roleDetail, isLoading: loadingRole } = useVaiTroPhanQuyen<RoleDetail>(vaiTroId);
 
   // Điền sẵn vai trò và quyền riêng hiện có của người dùng
   useEffect(() => {
@@ -201,23 +181,28 @@ export function EditUserPermission({ rowSelect, handleClose }: Props) {
       </DialogTitle>
 
       <DialogContent>
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Khi lưu, người dùng này sẽ bị đăng xuất để áp dụng quyền mới.
-        </Alert>
+        {tab !== 'phamvi' && (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            Khi lưu, người dùng này sẽ bị đăng xuất để áp dụng quyền mới.
+          </Alert>
+        )}
 
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
           <Tabs value={tab} onChange={(_event, value) => setTab(value)}>
             <Tab value="role" label="Phân quyền theo vai trò" />
             <Tab value="other" label="Phân quyền khác" />
+            <Tab value="phamvi" label="Phạm vi xem tài liệu" />
           </Tabs>
 
-          <TextField
-            size="small"
-            placeholder="Tìm quyền..."
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            sx={{ width: 260 }}
-          />
+          {tab !== 'phamvi' && (
+            <TextField
+              size="small"
+              placeholder="Tìm quyền..."
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              sx={{ width: 260 }}
+            />
+          )}
         </Box>
 
         {tab === 'role' && (
@@ -287,16 +272,21 @@ export function EditUserPermission({ rowSelect, handleClose }: Props) {
             />
           </>
         )}
+
+        {tab === 'phamvi' && <PhamViXemTab userId={userId} />}
       </DialogContent>
 
       <DialogActions>
         <Button color="inherit" onClick={handleClose} disabled={saveMutation.isPending}>
-          Huỷ
+          {tab === 'phamvi' ? 'Đóng' : 'Huỷ'}
         </Button>
 
-        <Button variant="contained" disabled={loading} onClick={() => saveMutation.mutate()}>
-          {saveMutation.isPending ? 'Đang lưu...' : 'Lưu phân quyền'}
-        </Button>
+        {/* Tab phạm vi xem có nút lưu riêng, không dùng chung với quyền (vì lưu quyền sẽ đăng xuất) */}
+        {tab !== 'phamvi' && (
+          <Button variant="contained" disabled={loading} onClick={() => saveMutation.mutate()}>
+            {saveMutation.isPending ? 'Đang lưu...' : 'Lưu phân quyền'}
+          </Button>
+        )}
       </DialogActions>
 
       <LoadingBackdrop open={loading} message="Đang tải, vui lòng chờ..." />

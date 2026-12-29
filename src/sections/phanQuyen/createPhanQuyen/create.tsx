@@ -63,7 +63,7 @@ export function CreatePhanQuyen({ handleClose }: CreatePhanQuyenProps) {
       });
 
       queryClient.invalidateQueries({
-        queryKey: ['dataPhanQuyen'],
+        queryKey: ['dataPq'],
       });
 
       handleClose();

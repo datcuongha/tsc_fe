@@ -2,12 +2,13 @@ import Swal from 'sweetalert2';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { hasPermission } from 'src/routes/authGuard';
+
 import { DashboardContent } from 'src/layouts/dashboard';
 import { removeDashboardLink, getAllDashboardAdmin } from 'src/apis/dashboardAdmin';
 
 import { showAlert } from 'src/components/alert';
 import { useTable } from 'src/components/use-table';
-// import { Iconify } from 'src/components/iconify';
 import { headLabel } from 'src/components/Item/item';
 import {  ButtonGroup } from 'src/components/button';
 import { useModal, ModalManager } from 'src/components/modal';
@@ -69,6 +70,10 @@ export function AdminView() {
       queryClient.invalidateQueries({
         queryKey: ['dataDashboardAdmin'],
       });
+      // Cập nhật luôn menu báo cáo
+      queryClient.invalidateQueries({
+        queryKey: ['myReports'],
+      });
     },
   });
 
@@ -76,7 +81,7 @@ export function AdminView() {
     <DashboardContent>
       <PageHeader
         title="Quản lý báo cáo"
-        action={<ButtonGroup handleOpen={() => openModal('createLink')} />}
+        action={<ButtonGroup handleOpen={hasPermission('REPORT_CREATE') ? () => openModal('createLink') : undefined} />}
       />
       <PrimaryTemp
         toolbar={
@@ -87,7 +92,7 @@ export function AdminView() {
               setFilterName(e.target.value);
               table.onResetPage();
             }}
-            delDashboardAdmin={handleRemove}
+            delDashboardAdmin={hasPermission('REPORT_DELETE') ? handleRemove : undefined}
           />
         }
         head={
@@ -122,7 +127,7 @@ export function AdminView() {
               row={row}
               selected={table.selected.includes(row.id)}
               onSelectRow={() => table.onSelectRow(row.id)}
-              onEditRow={() => openModal('editLink', row)}
+              onEditRow={hasPermission('REPORT_EDIT') ? () => openModal('editLink', row) : undefined}
             />
           ))}
 
